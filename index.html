@@ -35,6 +35,9 @@ h1 .marca { display:flex; align-items:center; justify-content:center; color:#fff
 h1 .marca svg { width:24px; height:24px; margin:0 2px; flex:none; }
 h1 .app { color:var(--amarelo); white-space:nowrap; }
 .data { margin-top:7px; color:#fff; font-size:14px; }
+.sinc { background:none; border:0; border-radius:999px; min-height:32px; padding:0 12px; margin-top:2px; font-size:14px; color:#fff; }
+.sinc.link2 { text-decoration:underline; }
+.sinc.alerta { background:var(--amarelo); color:var(--escuro); font-weight:700; min-height:44px; padding:0 18px; margin-top:8px; }
 nav { display:flex; gap:6px; margin-top:12px; }
 nav button { flex:1 1 auto; min-height:46px; border-radius:999px; border:1px solid var(--linha); padding:0 8px; font-weight:700; font-size:15px; background:var(--card); color:#fff; white-space:nowrap; }
 nav button[aria-current="page"] { background:var(--amarelo); color:var(--escuro); border-color:var(--amarelo); }
@@ -119,6 +122,24 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 .toast { position:absolute; z-index:6; left:14px; right:14px; bottom:calc(84px + env(safe-area-inset-bottom)); margin:0 auto; max-width:440px; min-height:56px; background:#2f2f2f; border-radius:28px; padding:6px 6px 6px 18px; display:flex; gap:10px; align-items:center; box-shadow:0 6px 18px rgba(0,0,0,.35); }
 .toast span { flex:1; min-width:0; overflow-wrap:anywhere; }
 .toast .btn { min-height:44px; font-size:16px; }
+.passos { margin:6px 0 0; padding-left:22px; font-size:15px; color:var(--suave); }
+.passos li { margin:4px 0; }
+/* computador: catálogo em colunas e janelas no centro */
+@media (min-width:760px) {
+  #telaCasa .col { max-width:1120px; }
+  #listaCasa { columns:2; column-gap:16px; }
+  #listaCasa section { break-inside:avoid; padding-top:1px; }
+  #listaCasa .cheio { column-span:all; margin-bottom:8px; }
+  header nav { max-width:560px; margin-left:auto; margin-right:auto; }
+  .fundo { align-items:center; }
+  .folha { border-radius:18px; padding:20px 22px 22px; }
+}
+@media (min-width:1080px) { #listaCasa { columns:3; } }
+@media (hover:hover) {
+  .marcar:hover, .compra .topo:hover { background:rgba(255,255,255,.05); }
+  .pegar:hover { background:#525252; }
+  .btn:hover, nav button:hover, .pilulas button:hover, .redondo:hover { filter:brightness(1.1); }
+}
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -127,6 +148,7 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
   <header class="col">
     <h1 aria-label="Videofotista Catacompras"><span class="marca"><span>VIDEOF</span><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.8" fill="none" stroke="#FFDE59" stroke-width="3.4"/><path d="M6.8 8.6h2l1.7 6.6h6.3l1.7-4.8H9.4" fill="none" stroke="#FFDE59" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11.4" cy="18" r="1.35" fill="#FFDE59"/><circle cx="16" cy="18" r="1.35" fill="#FFDE59"/></svg><span>TISTA</span></span><span class="app">CATACOMPRAS</span></h1>
     <div class="data" id="hoje"></div>
+    <button class="sinc" id="sinc" data-a="sincronizar"></button>
     <nav aria-label="Telas">
       <button data-a="tela" data-v="casa">Em casa</button>
       <button data-a="tela" data-v="mercado">No mercado<span id="nMercado"></span></button>
@@ -167,8 +189,9 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 <script>
 "use strict";
 {
-const VERSAO = "1.0.0";
-const CHAVE = "vf_catacompras";
+const VERSAO = "1.1.0";
+const CHAVE = "vf_catacompras2";
+const CHAVE_V1 = "vf_catacompras";  // dados da 1.0.0: lidos uma vez e nunca apagados
 const SETORES = ["Hortifrúti", "Padaria", "Mercearia", "Carnes e frios", "Laticínios e ovos", "Bebidas", "Limpeza", "Higiene", "Outros"];
 const CATALOGO = {
   "Hortifrúti": "Abacate, Alface, Alho, Banana prata, Batata, Cebola, Cenoura, Laranja, Limão, Maçã, Mamão, Tomate",
@@ -185,7 +208,6 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const limpo = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const copia = x => JSON.parse(JSON.stringify(x));
 const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 const maiuscula = t => t.charAt(0).toUpperCase() + t.slice(1);
 const CHECK = cor => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="${cor}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -204,56 +226,103 @@ const haQuanto = s => {
   return n <= 0 ? "hoje" : n === 1 ? "ontem" : n < 60 ? "há " + n + " dias" : "em " + lerDia(s).toLocaleDateString("pt-BR");
 };
 
-/* ---------- dados ---------- */
-function inicial() {
-  const itens = [];
-  for (const setor in CATALOGO) CATALOGO[setor].split(", ").forEach(nome => itens.push({ id: novoId() + itens.length, nome, setor }));
-  return { app: "catacompras", v: 1, itens, sel: {}, pegos: [], compras: [] };
+/* ---------- dados ----------
+   Três mapas: itens (catálogo, pela chave do nome), marcas (o que comprar e o que já foi pego) e compras (histórico).
+   Cada registro leva em "t" a hora em que mudou. É isso que permite juntar dois aparelhos sem perder nada:
+   vale sempre a mudança mais nova de cada produto. Apagado vira x:1, para não voltar pelo outro aparelho. */
+const mapa = () => Object.create(null);
+const vazio = () => ({ app: "catacompras", v: 2, itens: mapa(), marcas: mapa(), compras: mapa() });
+const inteiro = (n, min) => Math.max(min, Math.floor(Number(n)) || 0);
+const setorOk = s => SETORES.includes(s) ? s : "Outros";
+const dia8 = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+function catalogoInicial() {
+  const m = mapa();
+  for (const setor in CATALOGO) CATALOGO[setor].split(", ").forEach(nome => { m[limpo(nome)] = { nome, setor, t: 0 }; });
+  return m;
 }
-// Confere e arruma dados lidos do aparelho ou de um backup; devolve null se não forem do Catacompras
+const compraOk = c => ({ dia: c.dia, mercado: String(c.mercado || ""),
+  itens: (Array.isArray(c.itens) ? c.itens : []).filter(i => i && i.nome).map(i => ({ nome: String(i.nome), setor: setorOk(i.setor), q: inteiro(i.q, 1) })),
+  faltou: (Array.isArray(c.faltou) ? c.faltou : []).map(String) });
+// Passa os dados da 1.0.0 para o formato novo
+function deV1(x) {
+  const d = vazio(), agora = Date.now(), base = catalogoInicial(), nomes = {};
+  for (const p of x.itens) {
+    if (!p || typeof p.nome !== "string" || !p.nome.trim()) continue;
+    const k = limpo(p.nome), b = base[k]; nomes[p.id] = k;
+    d.itens[k] = { nome: p.nome, setor: setorOk(p.setor), t: b && b.nome === p.nome && b.setor === p.setor ? 0 : 1 };
+  }
+  for (const k in base) if (!d.itens[k]) d.itens[k] = { ...base[k], t: 1, x: 1 };  // ele tinha apagado
+  const pegos = Array.isArray(x.pegos) ? x.pegos : [];
+  for (const id in x.sel || {}) if (nomes[id]) { const i = pegos.indexOf(id); d.marcas[nomes[id]] = { q: inteiro(x.sel[id], 1), p: i >= 0 ? 1 : 0, t: agora - Math.max(0, i) }; }
+  (Array.isArray(x.compras) ? x.compras : []).forEach((c, i) => { if (c && dia8(c.dia)) d.compras[String(c.id || "v1" + i)] = { ...compraOk(c), t: i + 1 }; });
+  return d;
+}
+// Confere dados lidos do aparelho, do Drive ou de um backup; devolve null se não forem do Catacompras
 function conferir(x) {
-  if (!x || x.app !== "catacompras" || !Array.isArray(x.itens)) return null;
-  const itens = x.itens.filter(p => p && p.id && typeof p.nome === "string" && p.nome.trim())
-    .map(p => ({ id: String(p.id), nome: p.nome, setor: SETORES.includes(p.setor) ? p.setor : "Outros" }));
-  const ids = new Set(itens.map(p => p.id)), sel = {};
-  for (const id in x.sel || {}) if (ids.has(id)) sel[id] = Math.max(1, Math.floor(Number(x.sel[id])) || 1);
-  const pegos = (Array.isArray(x.pegos) ? x.pegos : []).filter(id => sel[id]);
-  const compras = (Array.isArray(x.compras) ? x.compras : [])
-    .filter(c => c && /^\d{4}-\d{2}-\d{2}$/.test(c.dia) && Array.isArray(c.itens))
-    .map(c => ({ id: String(c.id || novoId()), dia: c.dia, mercado: String(c.mercado || ""),
-      itens: c.itens.filter(i => i && i.nome).map(i => ({ nome: String(i.nome), setor: SETORES.includes(i.setor) ? i.setor : "Outros", q: Math.max(1, Math.floor(Number(i.q)) || 1) })),
-      faltou: (Array.isArray(c.faltou) ? c.faltou : []).map(String) }));
-  return { app: "catacompras", v: 1, itens, sel, pegos, compras };
+  if (!x || x.app !== "catacompras") return null;
+  if (Array.isArray(x.itens)) return deV1(x);
+  if (x.v !== 2 || !x.itens || typeof x.itens !== "object") return null;
+  const d = vazio(), t = r => inteiro(r.t, 0);
+  for (const k in x.itens) { const r = x.itens[k]; if (r && typeof r.nome === "string" && r.nome.trim()) { d.itens[k] = { nome: r.nome, setor: setorOk(r.setor), t: t(r) }; if (r.x) d.itens[k].x = 1; } }
+  for (const k in x.marcas || {}) { const r = x.marcas[k]; if (r) d.marcas[k] = { q: inteiro(r.q, 0), p: r.p ? 1 : 0, t: t(r) }; }
+  for (const k in x.compras || {}) { const r = x.compras[k]; if (r && r.x) d.compras[k] = { x: 1, t: t(r) }; else if (r && dia8(r.dia)) d.compras[k] = { ...compraOk(r), t: t(r) }; }
+  return d;
 }
+const TABELAS = ["itens", "marcas", "compras"];
+const emTexto = r => JSON.stringify(Object.keys(r).sort().map(k => [k, r[k]]));  // igual para registros iguais, seja qual for a ordem dos campos
+// Junta dois conjuntos de dados. O resultado é o mesmo em qualquer ordem, então os aparelhos sempre chegam à mesma lista.
+function juntar(a, b) {
+  const d = vazio();
+  for (const n of TABELAS) for (const lado of [a, b]) for (const k in lado[n]) {
+    const novo = lado[n][k], tem = d[n][k];
+    if (!tem || novo.t > tem.t || (novo.t === tem.t && emTexto(novo) > emTexto(tem))) d[n][k] = novo;
+  }
+  // apagado num aparelho, mas marcado depois no outro: volta ao catálogo, para não sumir da lista
+  for (const k in d.marcas) { const m = d.marcas[k], i = d.itens[k]; if (m.q && i && i.x && m.t > i.t) d.itens[k] = { nome: i.nome, setor: i.setor, t: m.t }; }
+  return d;
+}
+const assinar = d => JSON.stringify(TABELAS.map(n => Object.keys(d[n]).sort().map(k => [k, emTexto(d[n][k])])));
+
 let podeGuardar = true;
+const lsLer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsPor = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
 function ler() {
-  let bruto = null;
-  try { bruto = localStorage.getItem(CHAVE); } catch (e) { podeGuardar = false; }
-  if (!bruto) return inicial();
-  let d = null;
-  try { d = conferir(JSON.parse(bruto)); } catch (e) {}
-  if (d) return d;
-  try { localStorage.setItem(CHAVE + "_recuperar", bruto); } catch (e) {}  // nunca descarta o que não conseguiu ler
-  return inicial();
+  for (const chave of [CHAVE, CHAVE_V1]) {
+    const bruto = lsLer(chave); if (!bruto) continue;
+    let d = null; try { d = conferir(JSON.parse(bruto)); } catch (e) {}
+    if (d) return d;
+    lsPor(chave + "_recuperar", bruto);  // nunca descarta o que não conseguiu ler
+  }
+  const d = vazio(); d.itens = catalogoInicial(); return d;
 }
 function guardar() {
   try { localStorage.setItem(CHAVE, JSON.stringify(dados)); podeGuardar = true; }
   catch (e) { if (podeGuardar) avisar("Este aparelho não deixou guardar a lista."); podeGuardar = false; }
 }
-let dados = ler();
-let tela = dados.pegos.length ? "mercado" : "casa";  // fechou no meio da compra? volta direto para ela
+let dados = ler(), relogio = 0;
+function acertarRelogio() { for (const n of TABELAS) for (const k in dados[n]) relogio = Math.max(relogio, dados[n][k].t); }
+acertarRelogio();
+// Hora da mudança: nunca menor que a última já vista, mesmo com o relógio de um aparelho atrasado
+const hora = () => relogio = Math.max(Date.now(), relogio + 1);
+
+const produto = k => { const i = dados.itens[k]; return i && !i.x ? { id: k, nome: i.nome, setor: i.setor } : null; };
+const produtos = () => Object.keys(dados.itens).map(produto).filter(Boolean);
+const qtd = k => dados.itens[k] && !dados.itens[k].x && dados.marcas[k] ? dados.marcas[k].q : 0;
+const pego = k => !!(qtd(k) && dados.marcas[k].p);
+const pegos = () => Object.keys(dados.marcas).filter(pego).sort((a, b) => dados.marcas[b].t - dados.marcas[a].t);
+const compra = k => ({ id: k, ...dados.compras[k] });
+let tela = pegos().length ? "mercado" : "casa";  // fechou no meio da compra? volta direto para ela
 let aberta = null, voltarAtras = null, tToast = 0, form = null;
 const saindo = new Set();
 
-const produto = id => dados.itens.find(p => p.id === id);
 const ordenar = l => [...l].sort((a, b) => SETORES.indexOf(a.setor) - SETORES.indexOf(b.setor) || a.nome.localeCompare(b.nome, "pt-BR"));
-const marcados = () => ordenar(dados.itens.filter(p => dados.sel[p.id]));
-const faltam = () => marcados().filter(p => !dados.pegos.includes(p.id));
-const comprasOrdenadas = () => dados.compras.map((c, i) => [c, i]).sort((a, b) => b[0].dia.localeCompare(a[0].dia) || b[1] - a[1]).map(x => x[0]);
+const marcados = () => ordenar(produtos().filter(p => qtd(p.id)));
+const faltam = () => marcados().filter(p => !pego(p.id));
+const comprasOrdenadas = () => Object.keys(dados.compras).filter(k => !dados.compras[k].x).map(compra).sort((a, b) => b.dia.localeCompare(a.dia) || b.t - a.t);
 function porSetor(lista, linha) {
-  let html = "", s = null;
-  for (const p of lista) { if (p.setor !== s) { s = p.setor; html += `<h2 class="grupo">${esc(s)}</h2>`; } html += linha(p); }
-  return html;
+  const g = new Map();
+  for (const p of lista) { if (!g.has(p.setor)) g.set(p.setor, ""); g.set(p.setor, g.get(p.setor) + linha(p)); }
+  return [...g].map(([s, h]) => `<section><h2 class="grupo">${esc(s)}</h2>${h}</section>`).join("");
 }
 
 /* ---------- desenho das telas ---------- */
@@ -265,15 +334,16 @@ function desenhar() {
   $("nMercado").textContent = n ? " " + n : "";
   if (tela === "casa") casa(); else if (tela === "mercado") mercado(n); else historico();
 }
+const acharNoCatalogo = alvo => ordenar(produtos().filter(p => limpo(p.nome).includes(alvo)));
 function casa() {
   const busca = $("busca").value.trim(), alvo = limpo(busca);
   const ultima = {};
-  for (const c of dados.compras) for (const i of c.itens) { const k = limpo(i.nome); if (!ultima[k] || c.dia > ultima[k]) ultima[k] = c.dia; }
-  const achados = ordenar(dados.itens.filter(p => limpo(p.nome).includes(alvo)));
+  for (const c of comprasOrdenadas()) for (const i of c.itens) { const k = limpo(i.nome); if (!ultima[k] || c.dia > ultima[k]) ultima[k] = c.dia; }
+  const achados = acharNoCatalogo(alvo);
   let html = "";
-  if (alvo && !dados.itens.some(p => limpo(p.nome) === alvo)) html += `<button class="btn sim cheio" data-a="novoBusca">Acrescentar “${esc(maiuscula(busca))}”</button>`;
+  if (alvo && !produto(alvo)) html += `<button class="btn sim cheio" data-a="novoBusca">Acrescentar “${esc(maiuscula(busca))}”</button>`;
   html += porSetor(achados, p => {
-    const q = dados.sel[p.id], u = ultima[limpo(p.nome)], nome = esc(p.nome);
+    const q = qtd(p.id), u = ultima[limpo(p.nome)], nome = esc(p.nome);
     return `<div class="prod${q ? " on" : ""}"><button class="marcar" data-a="marcar" data-id="${esc(p.id)}" aria-pressed="${!!q}"><span class="bola">${CHECK("#1d1d1d")}</span><span class="nome"><b>${nome}</b>${u ? `<small>Comprado ${haQuanto(u)}</small>` : ""}</span></button>` +
       (q ? `<div class="qtd"><button class="redondo" data-a="menos" data-id="${esc(p.id)}" aria-label="Diminuir quantidade de ${nome}">−</button><span>${q}</span><button class="redondo" data-a="mais" data-id="${esc(p.id)}" aria-label="Aumentar quantidade de ${nome}">+</button></div>`
          : `<button class="redondo lapis" data-a="editar" data-id="${esc(p.id)}" aria-label="Editar ${nome}">${LAPIS}</button>`) + `</div>`;
@@ -283,13 +353,13 @@ function casa() {
   $("resumoCasa").textContent = m ? plural(m, "marcado", "marcados") : "Nada marcado";
 }
 function mercado(n) {
-  const f = marcados().filter(p => !dados.pegos.includes(p.id) || saindo.has(p.id)), pegos = dados.pegos.filter(id => !saindo.has(id)), m = marcados().length;
+  const f = marcados().filter(p => !pego(p.id) || saindo.has(p.id)), ja = pegos().filter(id => !saindo.has(id)), m = marcados().length;
   let html = "";
   if (!f.length) html += m ? `<div class="vazio"><b>Pegou tudo!</b>Toque em “Terminar compra” para guardar no histórico.</div>`
     : `<div class="vazio"><b>Lista vazia</b>Marque os produtos em “Em casa”.</div>`;
-  html += porSetor(f, p => { const q = dados.sel[p.id];
+  html += porSetor(f, p => { const q = qtd(p.id);
     return `<button class="pegar${saindo.has(p.id) ? " saindo" : ""}" data-a="pegar" data-id="${esc(p.id)}"><span class="bola">${CHECK("#1d1d1d")}</span><span class="nome">${esc(p.nome)}</span>${q > 1 ? `<span class="num">${q}</span>` : ""}</button>`; });
-  if (pegos.length) html += `<div class="pegos"><h2 class="grupo">Já peguei (${pegos.length})</h2>` + pegos.map(id => { const p = produto(id), q = dados.sel[id];
+  if (ja.length) html += `<div class="pegos"><h2 class="grupo">Já peguei (${ja.length})</h2>` + ja.map(id => { const p = produto(id), q = qtd(id);
     return `<div class="pego">${CHECK("#8BE5A5")}<span class="nome">${esc(p.nome)}${q > 1 ? ", " + q : ""}</span><button class="link" data-a="devolver" data-id="${esc(id)}" aria-label="Voltar ${esc(p.nome)} para a lista">Voltar</button></div>`; }).join("") + `</div>`;
   $("listaMercado").innerHTML = html;
   $("resumoMercado").textContent = !m ? "" : n === 0 ? "Não falta nada" : n === 1 ? "Falta 1" : "Faltam " + n;
@@ -308,15 +378,25 @@ function historico() {
 /* ---------- avisos e desfazer ---------- */
 function avisar(msg, desfazer) {
   voltarAtras = desfazer || null;
-  $("toastMsg").textContent = msg; $("toastBtn").hidden = !desfazer; $("toast").hidden = false;
+  $("toastMsg").textContent = msg; $("toastBtn").textContent = "Desfazer"; $("toastBtn").hidden = !desfazer; $("toast").hidden = false;
   clearTimeout(tToast); tToast = setTimeout(() => { $("toast").hidden = true; voltarAtras = null; }, desfazer ? 5000 : 3500);
 }
-// Muda os dados, guarda e, se houver mensagem, oferece desfazer
-function mudar(fn, msg) {
-  const antes = copia(dados);
-  fn(); guardar(); desenhar();
-  if (msg) avisar(msg, () => { dados = antes; saindo.clear(); });
+// Muda registros, guarda e, se houver mensagem, oferece desfazer.
+// Desfazer é uma mudança nova com o valor antigo: assim vale também para o outro aparelho e não mexe no resto.
+let antigos = null;
+function por(tabela, k, valor) {
+  const tem = dados[tabela][k];
+  if (antigos) antigos.push([tabela, k, tem]);
+  dados[tabela][k] = { ...valor, t: hora() };
 }
+const marca = (k, q, p) => por("marcas", k, { q, p: p ? 1 : 0 });
+const APAGADO = { itens: v => ({ nome: v.nome, setor: v.setor, x: 1 }), marcas: () => ({ q: 0, p: 0 }), compras: () => ({ x: 1 }) };
+function mudar(fn, msg) {
+  const lista = antigos = [];
+  fn(); antigos = null; mudou();
+  if (msg) avisar(msg, () => { for (const [n, k, v] of lista.reverse()) por(n, k, v || APAGADO[n](dados[n][k])); mudou(); });
+}
+function mudou() { guardar(); desenhar(); agendar(); }
 
 /* ---------- folhas (janelas que sobem) ---------- */
 let focoAntes = null;
@@ -333,25 +413,29 @@ function folhaProduto(p, nome) {
     `<label class="rot" for="fNome">Nome do produto</label><input class="campo" id="fNome" type="text" autocomplete="off" maxlength="60" placeholder="Ex.: Água de coco" value="${esc(p ? p.nome : nome || "")}">
      <span class="rot">Setor</span><div class="pilulas">${SETORES.map(s => `<button data-a="setor" data-v="${esc(s)}" aria-pressed="${form.setor === s}">${esc(s)}</button>`).join("")}</div>
      <div class="erro" id="fErro" role="status"></div>` +
-    (p ? `<button class="btn sim cheio" data-a="salvarProduto">Salvar</button><button class="btn perigo cheio" data-a="apagarProduto">Apagar do catálogo</button>`
-       : `<button class="btn sim cheio" data-a="salvarProduto" data-v="marcar">Guardar e marcar para comprar</button><button class="btn cheio" data-a="salvarProduto">Só guardar no catálogo</button>`));
+    (p ? `<button class="btn sim cheio" data-a="salvarProduto" id="fPrincipal">Salvar</button><button class="btn perigo cheio" data-a="apagarProduto">Apagar do catálogo</button>`
+       : `<button class="btn sim cheio" data-a="salvarProduto" id="fPrincipal" data-v="marcar">Guardar e marcar para comprar</button><button class="btn cheio" data-a="salvarProduto">Só guardar no catálogo</button>`));
   if (!p && !nome) $("fNome").focus();
 }
 function salvarProduto(marcar) {
   const nome = maiuscula($("fNome").value.trim().replace(/\s+/g, " "));
   if (!nome) { $("fErro").textContent = "Escreva o nome do produto."; $("fNome").focus(); return; }
-  const igual = dados.itens.find(p => p.id !== form.id && limpo(p.nome) === limpo(nome));
-  if (igual) { $("fErro").textContent = `${igual.nome} já está no catálogo, em ${igual.setor}.`; return; }
-  const { id, setor } = form;
+  const k = limpo(nome), { id, setor } = form;
+  if (k !== id && produto(k)) { $("fErro").textContent = `${produto(k).nome} já está no catálogo, em ${produto(k).setor}.`; return; }
   $("busca").value = ""; fechar();
   mudar(() => {
-    if (id) Object.assign(produto(id), { nome, setor });
-    else { const p = { id: novoId(), nome, setor: setor || "Outros" }; dados.itens.push(p); if (marcar) dados.sel[p.id] = 1; }
+    if (id && id !== k) {  // mudou o nome: o antigo sai e a marca acompanha
+      const q = qtd(id), p = pego(id);
+      if (dados.itens[id]) por("itens", id, APAGADO.itens(dados.itens[id]));
+      if (q) { marca(id, 0); marca(k, q, p); }
+    }
+    por("itens", k, { nome, setor: setor || "Outros" });
+    if (!id && marcar) marca(k, 1);
   });
   avisar(id ? `${nome}: salvo` : marcar ? `${nome}: guardado e marcado` : `${nome}: guardado no catálogo`);
 }
 function folhaTerminar() {
-  const f = faltam().length, k = dados.pegos.length;
+  const f = faltam().length, k = pegos().length;
   if (!k) { avisar("Toque nos produtos que pegou antes de terminar."); return; }
   const mercados = [...new Set(comprasOrdenadas().map(c => c.mercado).filter(Boolean))].slice(0, 5), hoje = diaDe(new Date());
   folha("Terminar compra",
@@ -364,23 +448,20 @@ function folhaTerminar() {
 function salvarCompra() {
   const mercado = $("fMercado").value.trim().replace(/\s+/g, " "), dia = /^\d{4}-\d{2}-\d{2}$/.test($("fDia").value) ? $("fDia").value : diaDe(new Date());
   fechar(); saindo.clear();
+  const f = faltam(), p = marcados().filter(x => pego(x.id)), id = novoId();
+  if (!p.length) { avisar("Nada foi pego nesta lista."); desenhar(); return; }
   mudar(() => {
-    const c = { id: novoId(), dia, mercado, faltou: faltam().map(p => p.nome),
-      itens: marcados().filter(p => dados.pegos.includes(p.id)).map(p => ({ nome: p.nome, setor: p.setor, q: dados.sel[p.id] })) };
-    dados.compras.push(c);
-    dados.pegos.forEach(id => delete dados.sel[id]);
-    dados.pegos = []; aberta = c.id; tela = "historico";
+    por("compras", id, { dia, mercado, faltou: f.map(x => x.nome), itens: p.map(x => ({ nome: x.nome, setor: x.setor, q: qtd(x.id) })) });
+    p.forEach(x => marca(x.id, 0));
+    aberta = id; tela = "historico";
   }, "Compra guardada");
   $("telaHistorico").querySelector(".rolagem").scrollTop = 0;
 }
 function repetir(c) {
-  let novos = 0;
   mudar(() => c.itens.forEach(i => {
-    let p = dados.itens.find(x => limpo(x.nome) === limpo(i.nome));
-    if (!p) { p = { id: novoId() + novos, nome: i.nome, setor: i.setor }; dados.itens.push(p); }
-    dados.pegos = dados.pegos.filter(id => id !== p.id);
-    if (!dados.sel[p.id]) novos++;
-    dados.sel[p.id] = Math.max(dados.sel[p.id] || 0, i.q); tela = "casa";
+    const k = limpo(i.nome);
+    if (!produto(k)) por("itens", k, { nome: i.nome, setor: i.setor });
+    marca(k, Math.max(qtd(k), i.q)); tela = "casa";
   }), "Lista marcada de novo");
 }
 async function copiar(c) {
@@ -394,12 +475,25 @@ async function copiar(c) {
 
 /* ---------- ajustes e backup ---------- */
 const DENTRO = window.top !== window;  // aberto dentro de outra página: baixar arquivo não funciona
+let pedirInstalar = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedirInstalar = e; });
+const INSTALADO = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const CELULAR = matchMedia("(pointer:coarse)").matches;
 function folhaAjustes() {
-  folha("Ajustes",
-    `<p>A sua lista fica guardada só neste aparelho. Faça um backup de vez em quando, ou para levar tudo para outro aparelho.</p>` +
-    (DENTRO ? `<p>O backup aparece aqui quando o app for aberto pelo endereço dele.</p>` :
-    `<button class="btn sim cheio" data-a="exportar">Fazer backup</button><button class="btn cheio" data-a="importar">Trazer um backup</button>`) +
-    `<p style="text-align:center;color:var(--suave);font-size:15px;margin-top:18px">Videofotista Catacompras ${VERSAO}<br>Renato Neto, O Videofotista<br><a href="https://renatoneto.com.br" target="_blank" rel="noopener">renatoneto.com.br</a></p>`);
+  if (!DENTRO) gisCarregar();
+  let h = "";
+  if (DENTRO) h += `<p>A sincronização e o backup aparecem quando o app for aberto pelo endereço dele.</p>`;
+  else if (driveOn()) h += `<p><b>Computador e celular juntos</b><br>Sincronizando com o Google Drive${gTok && gTok.email ? " de " + esc(gTok.email) : ""}.</p><p id="sincTexto"></p>
+    <button class="btn sim cheio" data-a="sincronizar">Sincronizar agora</button><button class="btn cheio" data-a="driveDesligar">Parar de sincronizar neste aparelho</button>`;
+  else h += `<p><b>Computador e celular juntos</b><br>Entre com a mesma conta Google nos dois. A lista fica num arquivo no seu próprio Google Drive.</p>
+    <button class="btn sim cheio" data-a="driveLigar">Entrar com o Google</button><p style="font-size:15px;color:var(--suave)">Na janela do Google, marque a caixinha do Google Drive antes de Continuar.</p>`;
+  if (!DENTRO && !INSTALADO) h += `<p style="margin-top:18px"><b>Instalar como aplicativo</b></p>` + (pedirInstalar
+    ? `<button class="btn cheio" data-a="instalar">Instalar neste ${CELULAR ? "celular" : "computador"}</button>`
+    : CELULAR ? `<ol class="passos"><li>iPhone: no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</li><li>Android: no Chrome, abra os três pontinhos e toque em Instalar app.</li></ol>`
+              : `<ol class="passos"><li>Chrome: clique no ícone de instalar, no fim da barra de endereço.</li><li>Safari: menu Arquivo, Adicionar ao Dock.</li></ol>`);
+  if (!DENTRO) h += `<p style="margin-top:18px"><b>Backup em arquivo</b></p><button class="btn cheio" data-a="exportar">Fazer backup</button><button class="btn cheio" data-a="importar">Trazer um backup</button>`;
+  folha("Ajustes", h + `<p style="text-align:center;color:var(--suave);font-size:15px;margin-top:18px">Videofotista Catacompras ${VERSAO}<br>Renato Neto, O Videofotista<br><a href="https://renatoneto.com.br" target="_blank" rel="noopener">renatoneto.com.br</a></p>`);
+  sincEstado(sinc.estado);
 }
 async function exportar() {
   const nome = `Videofotista Catacompras - backup ${diaDe(new Date())}.json`, texto = JSON.stringify(dados, null, 1);
@@ -416,55 +510,180 @@ $("arquivo").addEventListener("change", async e => {
   let d = null; try { d = conferir(JSON.parse(await f.text())); } catch (x) {}
   fechar();
   if (!d) { avisar("Esse arquivo não é um backup do Catacompras."); return; }
-  mudar(() => { dados = d; saindo.clear(); }, "Backup trazido");
+  // o que está no arquivo vale; o que só existe aqui continua
+  saindo.clear();
+  mudar(() => { for (const n of TABELAS) for (const k in d[n]) { const { t, ...v } = d[n][k], tem = dados[n][k]; if (!tem || emTexto({ ...tem, t: 0 }) !== emTexto({ ...v, t: 0 })) por(n, k, v); } }, "Backup trazido");
 });
+
+/* ---------- sincronização pelo Google Drive da própria pessoa ----------
+   Mesmo login do A Fazer e do Monetário (mesmo endereço, apps.renatoneto.com.br). Com o escopo drive.file,
+   o app só enxerga arquivos criados por estes apps. O que muda sem internet fica guardado e sobe depois. */
+const GCLIENT = "210279865763-ov6me7qi178cagbqmbbptktnfbiq7j59.apps.googleusercontent.com";
+const GDRIVE = "https://www.googleapis.com/auth/drive.file";
+const GARQ = "Videofotista Catacompras - dados.json";
+const sinc = { estado: "", quando: null, rodando: false, deNovo: false, timer: 0, semDrive: false };
+let gTok = null, gCli = null, gPend = null, gisP = null;
+try { gTok = JSON.parse(lsLer("vfcc_g_tok") || "null"); } catch (e) {}
+const driveOn = () => !DENTRO && lsLer("vfcc_drive") === "1";
+const tokOk = () => !!(gTok && gTok.token && gTok.exp > Date.now());
+const gisPronto = () => !!(window.google && google.accounts && google.accounts.oauth2);
+function gisCarregar() {
+  if (gisPronto()) return Promise.resolve(true);
+  return gisP = gisP || new Promise(ok => {
+    const sc = document.createElement("script");
+    sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+    sc.onload = () => ok(true); sc.onerror = () => { sc.remove(); gisP = null; ok(false); };
+    document.head.append(sc);
+  });
+}
+function gCliente() {
+  if (gCli || !gisPronto()) return gCli;
+  const acabar = ok => { const f = gPend; gPend = null; if (f) f(ok); };
+  return gCli = google.accounts.oauth2.initTokenClient({
+    client_id: GCLIENT, scope: GDRIVE + " openid email",
+    callback: async r => {
+      if (!r || r.error || !r.access_token) { avisar("O Google não liberou o acesso. Tente de novo."); return acabar(false); }
+      if (!google.accounts.oauth2.hasGrantedAllScopes(r, GDRIVE)) {
+        sinc.semDrive = true; avisar("Faltou marcar a caixinha do Google Drive. Toque de novo e marque antes de Continuar."); return acabar(false);
+      }
+      sinc.semDrive = false;
+      const antes = (gTok && gTok.email) || "";
+      gTok = { token: r.access_token, exp: Date.now() + (Number(r.expires_in || 3600) - 120) * 1000, email: antes };
+      try { const u = await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + gTok.token } })).json(); if (u && u.email) gTok.email = u.email; } catch (e) {}
+      lsPor("vfcc_g_tok", JSON.stringify(gTok)); acabar(true);
+    },
+    error_callback: e => { avisar(e && e.type === "popup_failed_to_open" ? "O navegador bloqueou a janela do Google. Libere pop-ups para este site." : "A janela do Google fechou antes de terminar."); acabar(false); }
+  });
+}
+async function driveLigar() {
+  if (!gisPronto()) { avisar(await gisCarregar() ? "Toque de novo para entrar com o Google." : "Não consegui falar com o Google. Confira a internet."); return; }
+  const c = gCliente(), primeira = !driveOn();
+  const p = new Promise(ok => { gPend = ok; });
+  c.requestAccessToken(sinc.semDrive || !(gTok && gTok.email) ? { prompt: "consent" } : { prompt: "", login_hint: gTok.email });
+  if (!await p) { if (!primeira) sincEstado("precisa"); return; }
+  lsPor("vfcc_drive", "1"); fechar();
+  await sincronizar();
+  if (primeira && sinc.estado === "ok") avisar("Pronto: este aparelho está sincronizado.");
+}
+// Só desliga aqui. Não cancela a permissão no Google, porque ela é a mesma do A Fazer e do Monetário.
+function driveDesligar() { ["vfcc_drive", "vfcc_g_tok"].forEach(k => lsPor(k, "")); gTok = null; clearTimeout(sinc.timer); sincEstado(""); fechar(); avisar("Este aparelho parou de sincronizar. A lista continua aqui."); }
+async function gFetch(url, opt = {}) {
+  const r = await fetch(url, { cache: "no-store", ...opt, headers: { Authorization: "Bearer " + gTok.token, ...(opt.headers || {}) } });
+  if (r.status === 401 || r.status === 403) { gTok.exp = 0; lsPor("vfcc_g_tok", JSON.stringify(gTok)); throw Object.assign(new Error("auth"), { auth: true }); }
+  if (!r.ok) throw new Error("drive " + r.status);
+  return r;
+}
+async function driveSubir(id, obj) {
+  const corpo = JSON.stringify(obj), url = "https://www.googleapis.com/upload/drive/v3/files";
+  if (id) return gFetch(`${url}/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: corpo });
+  const b = "vfcc" + Date.now();
+  return gFetch(url + "?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b },
+    body: `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: GARQ, mimeType: "application/json" })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${corpo}\r\n--${b}--` });
+}
+async function sincronizar() {
+  if (!driveOn()) return;
+  if (!tokOk()) return sincEstado("precisa");
+  if (sinc.rodando) { sinc.deNovo = true; return; }
+  sinc.rodando = true; sincEstado("rodando");
+  try {
+    // Lê todos os arquivos com este nome e grava no mais antigo: se dois aparelhos criarem o seu ao mesmo tempo, os dois se encontram
+    const q = encodeURIComponent(`name='${GARQ}' and trashed=false`);
+    const lista = (await (await gFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=createdTime&fields=files(id)`)).json()).files || [];
+    let nuvem = null, principal = null;
+    for (const [i, f] of lista.entries()) {
+      const texto = await (await gFetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).text();
+      let d = null; try { d = conferir(JSON.parse(texto)); } catch (e) {}
+      if (!d && texto.trim()) throw new Error("arquivo do Drive ilegível");  // não grava por cima do que não entendeu
+      if (i === 0) principal = d;
+      if (d) nuvem = nuvem ? juntar(nuvem, d) : d;
+    }
+    // "dados" pode ter mudado enquanto baixava: junta com o que está valendo agora
+    const novo = nuvem ? juntar(dados, nuvem) : dados;
+    if (assinar(novo) !== assinar(dados)) { dados = novo; acertarRelogio(); guardar(); desenhar(); }
+    if (!principal || assinar(novo) !== assinar(principal)) await driveSubir(lista[0] && lista[0].id, novo);
+    sinc.quando = new Date(); sincEstado("ok");
+  } catch (e) { sincEstado(e.auth ? "precisa" : "erro"); }
+  sinc.rodando = false;
+  if (sinc.deNovo) { sinc.deNovo = false; agendar(); }
+}
+function agendar() { if (!driveOn()) return; clearTimeout(sinc.timer); sinc.timer = setTimeout(sincronizar, 1500); }
+function sincEstado(e) {
+  sinc.estado = e;
+  const b = $("sinc"), as = sinc.quando ? sinc.quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+  b.hidden = DENTRO;
+  const falta = e === "precisa";
+  b.className = "sinc" + (falta ? " alerta" : !driveOn() ? " link2" : "");
+  b.textContent = !driveOn() ? "Usar no computador e no celular" : falta ? (sinc.semDrive ? "Toque e marque o Google Drive" : "Toque para sincronizar") : e === "rodando" ? "Sincronizando…" : e === "erro" ? "Sem conexão, sincroniza depois" : "Sincronizado às " + as;
+  const p = $("sincTexto"); if (p) p.textContent = falta ? "O Google pede para confirmar o acesso de tempos em tempos. Toque em Sincronizar agora." : b.textContent + ".";
+}
 
 /* ---------- toques ---------- */
 const acoes = {
   tela: b => { tela = b.dataset.v; $("busca").value = ""; $("toast").hidden = true; desenhar(); },
-  marcar: b => { const id = b.dataset.id; mudar(() => { if (dados.sel[id]) { delete dados.sel[id]; dados.pegos = dados.pegos.filter(x => x !== id); } else dados.sel[id] = 1; }); },
-  mais: b => mudar(() => { dados.sel[b.dataset.id]++; }),
-  menos: b => mudar(() => { dados.sel[b.dataset.id] = Math.max(1, dados.sel[b.dataset.id] - 1); }),
+  marcar: b => { const id = b.dataset.id; mudar(() => marca(id, qtd(id) ? 0 : 1)); },
+  mais: b => mudar(() => marca(b.dataset.id, qtd(b.dataset.id) + 1, pego(b.dataset.id))),
+  menos: b => mudar(() => marca(b.dataset.id, Math.max(1, qtd(b.dataset.id) - 1), pego(b.dataset.id))),
   novo: () => folhaProduto(null, ""),
   novoBusca: () => folhaProduto(null, maiuscula($("busca").value.trim())),
   editar: b => folhaProduto(produto(b.dataset.id)),
   setor: b => { form.setor = b.dataset.v; $("folha").querySelectorAll('[data-a="setor"]').forEach(x => x.setAttribute("aria-pressed", x === b)); },
   salvarProduto: b => salvarProduto(b.dataset.v === "marcar"),
-  apagarProduto: () => { const id = form.id, nome = produto(id).nome; fechar(); mudar(() => { dados.itens = dados.itens.filter(p => p.id !== id); delete dados.sel[id]; dados.pegos = dados.pegos.filter(x => x !== id); }, `${nome}: apagado`); },
+  apagarProduto: () => { const id = form.id, nome = dados.itens[id].nome; fechar(); mudar(() => { if (qtd(id)) marca(id, 0); por("itens", id, APAGADO.itens(dados.itens[id])); }, `${nome}: apagado`); },
   pegar: b => {
     const id = b.dataset.id; if (saindo.has(id)) return;
     // guarda na hora (se o app fechar, não se perde); só a tela espera a animação
     saindo.add(id); b.classList.add("saindo");
-    dados.pegos = [id, ...dados.pegos.filter(x => x !== id)]; guardar();
+    marca(id, qtd(id), 1); guardar(); agendar();
     const n = faltam().length;
     $("nMercado").textContent = n ? " " + n : ""; $("resumoMercado").textContent = n === 0 ? "Não falta nada" : n === 1 ? "Falta 1" : "Faltam " + n;
     avisar("Peguei: " + produto(id).nome, () => acoes.devolver({ dataset: { id } }));
     setTimeout(() => { if (saindo.delete(id)) desenhar(); }, 420);
   },
-  devolver: b => { saindo.delete(b.dataset.id); mudar(() => { dados.pegos = dados.pegos.filter(x => x !== b.dataset.id); }); },
+  devolver: b => { saindo.delete(b.dataset.id); mudar(() => marca(b.dataset.id, qtd(b.dataset.id) || 1, 0)); },
   terminar: () => { saindo.clear(); desenhar(); folhaTerminar(); },
   mercado: b => { $("fMercado").value = b.dataset.v; },
   salvarCompra, exportar, importar: () => $("arquivo").click(), ajustes: folhaAjustes, fechar,
   abrirCompra: b => { aberta = aberta === b.dataset.id ? null : b.dataset.id; desenhar(); },
-  repetir: b => repetir(dados.compras.find(c => c.id === b.dataset.id)),
-  copiar: b => copiar(dados.compras.find(c => c.id === b.dataset.id)),
-  apagarCompra: b => mudar(() => { dados.compras = dados.compras.filter(c => c.id !== b.dataset.id); }, "Compra apagada"),
-  desfazer: () => { const f = voltarAtras; $("toast").hidden = true; voltarAtras = null; if (f) { f(); guardar(); desenhar(); } }
+  repetir: b => repetir(compra(b.dataset.id)),
+  copiar: b => copiar(compra(b.dataset.id)),
+  apagarCompra: b => mudar(() => por("compras", b.dataset.id, { x: 1 }), "Compra apagada"),
+  desfazer: () => { const f = voltarAtras; $("toast").hidden = true; voltarAtras = null; if (f) f(); },
+  driveLigar, driveDesligar,
+  sincronizar: () => { if (!driveOn()) folhaAjustes(); else if (tokOk()) sincronizar(); else driveLigar(); },
+  instalar: async () => { const p = pedirInstalar; pedirInstalar = null; fechar(); if (p) p.prompt(); }
 };
 $("app").addEventListener("click", e => {
   if (e.target === $("fundo")) return fechar();
   const b = e.target.closest("[data-a]"); if (b) acoes[b.dataset.a](b);
 });
 $("busca").addEventListener("input", () => { casa(); $("telaCasa").querySelector(".rolagem").scrollTop = 0; });
-$("busca").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("fundo").hidden) fechar(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !saindo.size) desenhar(); });
+// Enter na busca marca o produto achado (no computador dá para montar a lista só pelo teclado)
+$("busca").addEventListener("keydown", e => {
+  const alvo = limpo(e.target.value); if (e.key !== "Enter" || !alvo) return;
+  const l = acharNoCatalogo(alvo), p = produto(alvo) || (l.length === 1 ? l[0] : null);
+  if (!l.length) return acoes.novoBusca();
+  if (!p) return CELULAR && e.target.blur();
+  const tinha = qtd(p.id); e.target.value = "";
+  if (!tinha) mudar(() => marca(p.id, 1), p.nome + ": marcado"); else { desenhar(); avisar(p.nome + " já estava na lista"); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("fundo").hidden) fechar();
+  if (e.key === "Enter" && e.target.id === "fNome") acoes.salvarProduto($("fPrincipal"));
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!saindo.size) desenhar(); sincronizar(); });
+addEventListener("online", sincronizar);
+setInterval(() => { if (!document.hidden) sincronizar(); }, 60000);
 // Aberto em duas abas: a outra mudou, esta acompanha
-addEventListener("storage", e => { if (e.key === CHAVE && e.newValue) { try { const d = conferir(JSON.parse(e.newValue)); if (d) { dados = d; saindo.clear(); voltarAtras = null; $("toast").hidden = true; desenhar(); } } catch (x) {} } });
+addEventListener("storage", e => { if (e.key === CHAVE && e.newValue) { try { const d = conferir(JSON.parse(e.newValue)); if (d) { dados = juntar(dados, d); acertarRelogio(); desenhar(); } } catch (x) {} } });
 
-guardar(); desenhar();
+guardar(); desenhar(); sincEstado("");
+if (driveOn()) { gisCarregar(); sincronizar(); }
 if (!DENTRO && location.protocol === "https:") {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    const tinha = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (tinha) { avisar("Chegou uma versão nova.", () => location.reload()); $("toastBtn").textContent = "Atualizar"; } });
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 }
