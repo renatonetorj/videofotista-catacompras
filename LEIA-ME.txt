@@ -1,40 +1,57 @@
-VIDEOFOTISTA CATACOMPRAS 1.1.0
+VIDEOFOTISTA CATACOMPRAS 1.2.0
 Lista de compras de supermercado. Renato Neto, O Videofotista.
 
-NOVO NA 1.1.0
-- Computador e celular com a mesma lista, pelo seu Google Drive.
-- Tela de computador com o catálogo em colunas. Na busca, a tecla Enter
-  marca o produto.
-- O que estava na 1.0.0 (catálogo, lista e histórico) continua.
+NOVO NA 1.2.0
+- Lista da casa: duas ou mais pessoas na mesma lista, cada uma com a sua
+  conta, como no Monetário (mesmo e-mail, mesma senha, mesma casa).
+- Ícone com o fundo cinza #737373.
+- O que estava nas versões anteriores (catálogo, lista e histórico) continua.
 
 ATUALIZAR NO GITHUB
 1. Abra https://github.com/renatonetorj/videofotista-catacompras/upload/main
-2. Arraste os arquivos DE DENTRO desta pasta (não a pasta).
+2. Arraste TODOS os arquivos DE DENTRO desta pasta (há um novo: firebase.min.js).
 3. Clique em "Commit changes" e espere uns 2 minutos.
 4. Abra o app. Se ainda aparecer a versão antiga, feche e abra de novo.
    A versão aparece no fim de Ajustes.
 Endereço: https://apps.renatoneto.com.br/videofotista-catacompras/
 
+LISTA DA CASA (uma vez em cada aparelho, dentro do app instalado)
+1. Abra Ajustes (botão ao lado de "Ir às compras").
+2. Toque em "Entrar na lista da casa".
+3. Use o e-mail e a senha do Monetário.
+4. Embaixo da data aparece "Lista da casa atualizada". Pronto.
+Quem ainda não está na casa: o dono convida pelo e-mail em Ajustes, e a
+pessoa toca em "Criar conta" com esse mesmo e-mail.
+ATENÇÃO: a casa é a mesma do Monetário. Quem está nela vê também os gastos
+e ganhos de lá.
+Com a lista da casa ligada, o aparelho deixa de usar o Google Drive.
+
+SE APARECER "LISTA DA CASA: ACESSO NEGADO"
+Falta liberar a lista no Firebase (só o Renato, uma vez):
+1. Abra https://console.firebase.google.com/project/videofotista-monetario/firestore/rules
+2. Não apague nada. Ache a linha:
+       match /databases/{database}/documents {
+   e cole logo abaixo dela:
+
+    match /casas/{casa}/catacompras/{tabela} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email in get(/databases/$(database)/documents/casas/$(casa)).data.emails;
+    }
+
+3. Clique em "Publicar", feche e abra o app.
+
 INSTALAR
-Computador: abra o endereço no Chrome e clique no ícone de instalar, no fim
-   da barra de endereço. O app ganha janela e ícone próprios.
-   No Safari também dá: menu Arquivo > Adicionar ao Dock.
+Computador: Chrome > ícone de instalar, no fim da barra de endereço.
 iPhone: Safari > Compartilhar > Adicionar à Tela de Início.
 Android: Chrome > três pontinhos > Instalar app.
 
-LIGAR A SINCRONIZAÇÃO (uma vez em cada aparelho, dentro do app instalado)
-1. Toque em "Usar no computador e no celular", embaixo da data.
-2. Toque em "Entrar com o Google" e use a MESMA conta nos dois.
-3. Marque a caixinha do Google Drive antes de Continuar.
-
-NO DIA A DIA
-- Antes de sair de casa, abra o app no celular com internet. Se aparecer
-  "Toque para sincronizar", toque e espere "Sincronizado às...".
-  O Google pede essa confirmação depois de mais ou menos uma hora.
-- No mercado funciona sem sinal. O que você ticar fica guardado e sobe
-  quando a internet voltar.
+TROCAR O ÍCONE ANTIGO NO IPHONE
+Apagar o atalho pode apagar os dados do aparelho. Antes, abra o app com
+internet e confira se está escrito "Lista da casa atualizada" ou
+"Sincronizado às...". Depois apague o atalho, adicione de novo e entre
+outra vez na sua conta.
 
 ONDE FICAM OS DADOS
-No aparelho e, com a sincronização ligada, no arquivo
-"Videofotista Catacompras - dados.json" do seu Google Drive. Não apague.
+No aparelho e, com a lista da casa, no mesmo Firebase do Monetário.
+Sem a lista da casa, no seu Google Drive (se ligado).
 Em Ajustes também há "Fazer backup" e "Trazer um backup".

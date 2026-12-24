@@ -122,6 +122,10 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 .toast { position:absolute; z-index:6; left:14px; right:14px; bottom:calc(84px + env(safe-area-inset-bottom)); margin:0 auto; max-width:440px; min-height:56px; background:#2f2f2f; border-radius:28px; padding:6px 6px 6px 18px; display:flex; gap:10px; align-items:center; box-shadow:0 6px 18px rgba(0,0,0,.35); }
 .toast span { flex:1; min-width:0; overflow-wrap:anywhere; }
 .toast .btn { min-height:44px; font-size:16px; }
+.pessoas { margin:0; padding:0; list-style:none; }
+.pessoas li { display:flex; align-items:center; gap:8px; min-height:44px; border-top:1px solid var(--linha); overflow-wrap:anywhere; }
+.pessoas span { flex:1; min-width:0; }
+.nota { font-size:15px !important; color:var(--suave); }
 .passos { margin:6px 0 0; padding-left:22px; font-size:15px; color:var(--suave); }
 .passos li { margin:4px 0; }
 /* computador: catálogo em colunas e janelas no centro */
@@ -189,7 +193,7 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 <script>
 "use strict";
 {
-const VERSAO = "1.1.0";
+const VERSAO = "1.2.0";
 const CHAVE = "vf_catacompras2";
 const CHAVE_V1 = "vf_catacompras";  // dados da 1.0.0: lidos uma vez e nunca apagados
 const SETORES = ["Hortifrúti", "Padaria", "Mercearia", "Carnes e frios", "Laticínios e ovos", "Bebidas", "Limpeza", "Higiene", "Outros"];
@@ -332,10 +336,10 @@ function desenhar() {
   document.querySelectorAll("nav button").forEach(b => b.dataset.v === tela ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   const n = faltam().length;
   $("nMercado").textContent = n ? " " + n : "";
-  if (tela === "casa") casa(); else if (tela === "mercado") mercado(n); else historico();
+  if (tela === "casa") catalogo(); else if (tela === "mercado") mercado(n); else historico();
 }
 const acharNoCatalogo = alvo => ordenar(produtos().filter(p => limpo(p.nome).includes(alvo)));
-function casa() {
+function catalogo() {
   const busca = $("busca").value.trim(), alvo = limpo(busca);
   const ultima = {};
   for (const c of comprasOrdenadas()) for (const i of c.itens) { const k = limpo(i.nome); if (!ultima[k] || c.dia > ultima[k]) ultima[k] = c.dia; }
@@ -396,7 +400,7 @@ function mudar(fn, msg) {
   fn(); antigos = null; mudou();
   if (msg) avisar(msg, () => { for (const [n, k, v] of lista.reverse()) por(n, k, v || APAGADO[n](dados[n][k])); mudou(); });
 }
-function mudou() { guardar(); desenhar(); agendar(); }
+function mudou() { guardar(); desenhar(); enviar(); }
 
 /* ---------- folhas (janelas que sobem) ---------- */
 let focoAntes = null;
@@ -480,13 +484,15 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedirInstalar
 const INSTALADO = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 const CELULAR = matchMedia("(pointer:coarse)").matches;
 function folhaAjustes() {
-  if (!DENTRO) gisCarregar();
+  if (!DENTRO && !casaOn()) gisCarregar();
   let h = "";
   if (DENTRO) h += `<p>A sincronização e o backup aparecem quando o app for aberto pelo endereço dele.</p>`;
+  else if (casaOn()) h += casaHtml();
   else if (driveOn()) h += `<p><b>Computador e celular juntos</b><br>Sincronizando com o Google Drive${gTok && gTok.email ? " de " + esc(gTok.email) : ""}.</p><p id="sincTexto"></p>
     <button class="btn sim cheio" data-a="sincronizar">Sincronizar agora</button><button class="btn cheio" data-a="driveDesligar">Parar de sincronizar neste aparelho</button>`;
   else h += `<p><b>Computador e celular juntos</b><br>Entre com a mesma conta Google nos dois. A lista fica num arquivo no seu próprio Google Drive.</p>
     <button class="btn sim cheio" data-a="driveLigar">Entrar com o Google</button><p style="font-size:15px;color:var(--suave)">Na janela do Google, marque a caixinha do Google Drive antes de Continuar.</p>`;
+  if (!DENTRO && !casaOn()) h += `<p style="margin-top:18px"><b>Dividir a lista com quem mora com você</b><br>Uma lista só, cada um com a sua conta. É a mesma casa do Monetário.</p><button class="btn cheio" data-a="casaEntrar">Entrar na lista da casa</button>`;
   if (!DENTRO && !INSTALADO) h += `<p style="margin-top:18px"><b>Instalar como aplicativo</b></p>` + (pedirInstalar
     ? `<button class="btn cheio" data-a="instalar">Instalar neste ${CELULAR ? "celular" : "computador"}</button>`
     : CELULAR ? `<ol class="passos"><li>iPhone: no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</li><li>Android: no Chrome, abra os três pontinhos e toque em Instalar app.</li></ol>`
@@ -524,7 +530,7 @@ const GARQ = "Videofotista Catacompras - dados.json";
 const sinc = { estado: "", quando: null, rodando: false, deNovo: false, timer: 0, semDrive: false };
 let gTok = null, gCli = null, gPend = null, gisP = null;
 try { gTok = JSON.parse(lsLer("vfcc_g_tok") || "null"); } catch (e) {}
-const driveOn = () => !DENTRO && lsLer("vfcc_drive") === "1";
+const driveOn = () => !DENTRO && !casaOn() && lsLer("vfcc_drive") === "1";
 const tokOk = () => !!(gTok && gTok.token && gTok.exp > Date.now());
 const gisPronto = () => !!(window.google && google.accounts && google.accounts.oauth2);
 function gisCarregar() {
@@ -611,11 +617,139 @@ function sincEstado(e) {
   sinc.estado = e;
   const b = $("sinc"), as = sinc.quando ? sinc.quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
   b.hidden = DENTRO;
+  if (casaOn()) {
+    const [texto, alerta] = CASA_ESTADO[casa.estado] || CASA_ESTADO.abrindo;
+    b.className = "sinc" + (alerta ? " alerta" : ""); b.textContent = texto;
+    const c = $("sincTexto"); if (c) c.textContent = casa.detalhe || texto + ".";
+    return;
+  }
   const falta = e === "precisa";
   b.className = "sinc" + (falta ? " alerta" : !driveOn() ? " link2" : "");
-  b.textContent = !driveOn() ? "Usar no computador e no celular" : falta ? (sinc.semDrive ? "Toque e marque o Google Drive" : "Toque para sincronizar") : e === "rodando" ? "Sincronizando…" : e === "erro" ? "Sem conexão, sincroniza depois" : "Sincronizado às " + as;
+  b.textContent = !driveOn() ? "Sincronizar ou dividir a lista" : falta ? (sinc.semDrive ? "Toque e marque o Google Drive" : "Toque para sincronizar") : e === "rodando" ? "Sincronizando…" : e === "erro" ? "Sem conexão, sincroniza depois" : "Sincronizado às " + as;
   const p = $("sincTexto"); if (p) p.textContent = falta ? "O Google pede para confirmar o acesso de tempos em tempos. Toque em Sincronizar agora." : b.textContent + ".";
 }
+
+/* ---------- lista da casa (como no Monetário) ----------
+   Mesmo Firebase, mesmas contas (e-mail e senha) e mesma "casa" do Monetário: quem está na casa vê e mexe na mesma lista.
+   Fica em casas/<casa>/catacompras, um documento por tabela, com cada registro num campo só dele. Assim, dois aparelhos
+   mexendo em produtos diferentes não se atrapalham; no mesmo produto, vale a mudança mais nova (campo "t"). */
+const FIREBASE = { apiKey: "AIzaSyDuLcLCnn1Y35rTJ2Ll5IA_WcLwmHHhTic", authDomain: "videofotista-monetario.firebaseapp.com", projectId: "videofotista-monetario", storageBucket: "videofotista-monetario.firebasestorage.app", messagingSenderId: "210279865763", appId: "1:210279865763:web:e507a4c06276b192c7ce16" };
+const CASA_ESTADO = { abrindo: ["Abrindo a lista da casa…"], enviando: ["Atualizando a lista da casa…"], ok: ["Lista da casa atualizada"], erro: ["Sem conexão, atualiza depois"],
+  entrar: ["Toque para entrar na lista da casa", 1], fora: ["Lista da casa: precisa de convite", 1], negado: ["Lista da casa: acesso negado", 1], ilegivel: ["Lista da casa: não consegui ler", 1] };
+const casa = { estado: "", detalhe: "", user: null, info: null, ref: null, remoto: {}, meta: {}, parar: [], vez: 0 };
+let fbP = null, auth = null, fs = null;
+const casaOn = () => !DENTRO && lsLer("vfcc_casa") === "1";
+const email = () => ((casa.user && casa.user.email) || "").toLowerCase();
+const souDono = () => !!(casa.info && casa.user && casa.info.dono === casa.user.uid);
+function fbCarregar() {
+  return fbP = fbP || new Promise((ok, falha) => {
+    const sc = document.createElement("script"); sc.src = "firebase.min.js";
+    sc.onload = ok; sc.onerror = () => { sc.remove(); falha(new Error("network")); }; document.head.append(sc);
+  }).then(() => {
+    // nome próprio: sair daqui não derruba o login do Monetário no mesmo navegador
+    const app = FB.initializeApp(FIREBASE, "catacompras");
+    auth = FB.initializeAuth(app, { persistence: [FB.indexedDBLocalPersistence, FB.browserLocalPersistence] });
+    fs = FB.initializeFirestore(app, { localCache: FB.memoryLocalCache(), experimentalAutoDetectLongPolling: true });
+    FB.onAuthStateChanged(auth, u => { casa.user = u; if (!casaOn()) return; if (u) casaAbrir(); else { casaParar(); casaEstado("entrar"); } });
+  }).catch(e => { fbP = null; throw e; });
+}
+function casaEstado(e, detalhe) { casa.estado = e; casa.detalhe = detalhe || ""; sincEstado(sinc.estado); }
+function casaParar() { casa.vez++; casa.parar.forEach(f => f()); casa.parar = []; casa.ref = null; casa.info = null; casa.remoto = {}; casa.meta = {}; }
+async function casaIniciar() {
+  if (!casaOn()) return;
+  if (!casa.estado || casa.estado === "erro") casaEstado("abrindo");
+  try { const ja = !!fbP; await fbCarregar(); if (ja && casa.user && !casa.ref) await casaAbrir(); } catch (e) { casaEstado("erro"); }
+}
+const negado = e => e && e.code === "permission-denied";
+async function casaAbrir() {
+  casaParar(); const vez = casa.vez;
+  if (casa.estado !== "fora" && casa.estado !== "negado") casaEstado("abrindo");
+  let achadas;
+  try { achadas = (await FB.getDocs(FB.query(FB.collection(fs, "casas"), FB.where("emails", "array-contains", email())))); }
+  catch (e) { if (vez === casa.vez) casaEstado(negado(e) ? "negado" : "erro"); return; }
+  if (vez !== casa.vez) return;
+  if (achadas.metadata.fromCache) return casaEstado("erro");  // sem internet a resposta vem vazia: não quer dizer que não há casa
+  if (achadas.empty) return casaEstado("fora", `Você entrou como ${email()}, e este e-mail ainda não está em nenhuma casa.`);
+  const d = achadas.docs.find(x => x.id === lsLer("vfcc_casa_id")) || achadas.docs[0];
+  lsPor("vfcc_casa_id", d.id); casa.info = d.data();
+  const erro = e => { if (vez !== casa.vez) return; casaParar(); casaEstado(negado(e) ? "negado" : "erro", negado(e) ? "O Firebase não liberou a lista desta casa. A sua lista continua neste aparelho." : ""); };
+  casa.ref = n => FB.doc(fs, "casas", d.id, "catacompras", n);
+  casa.parar.push(FB.onSnapshot(FB.doc(fs, "casas", d.id), s => { if (s.exists()) { casa.info = s.data(); const p = $("casaPessoas"); if (p) p.innerHTML = pessoasHtml(); } }, erro));
+  for (const n of TABELAS) casa.parar.push(FB.onSnapshot(casa.ref(n), { includeMetadataChanges: true }, s => { if (vez === casa.vez) casaChegou(n, s); }, erro));
+}
+function casaChegou(n, s) {
+  casa.meta[n] = s.metadata;
+  if (!s.metadata.fromCache) {
+    const campos = (s.exists() && s.data().r) || {}, bruto = { app: "catacompras", v: 2, itens: {}, marcas: {}, compras: {} };
+    try { for (const k in campos) bruto[n][k] = JSON.parse(campos[k]); }
+    catch (e) { casaParar(); casaEstado("ilegivel"); return; }
+    casa.remoto[n] = conferir(bruto)[n];
+    const novo = juntar(dados, { ...vazio(), [n]: casa.remoto[n] });
+    if (assinar(novo) !== assinar(dados)) { dados = novo; acertarRelogio(); guardar(); desenhar(); }
+    casaEnviar();
+  }
+  casaAtualizado();
+}
+function casaAtualizado() {
+  const m = TABELAS.map(n => casa.meta[n]);
+  if (m.some(x => !x)) return;
+  casaEstado(m.some(x => x.fromCache) ? "erro" : m.some(x => x.hasPendingWrites) ? "enviando" : "ok");
+}
+// Manda só o que aqui é mais novo do que na casa. Sem conexão não enfileira nada: quando ela volta, compara de novo.
+function casaEnviar() {
+  if (!casa.ref || !navigator.onLine) return;
+  for (const n of TABELAS) {
+    const la = casa.remoto[n]; if (!la || casa.meta[n].fromCache) continue;
+    const r = {};
+    for (const k in dados[n]) { const meu = dados[n][k], dela = la[k];
+      if (!dela || meu.t > dela.t || (meu.t === dela.t && emTexto(meu) > emTexto(dela))) r[k] = JSON.stringify(meu); }
+    if (!Object.keys(r).length) continue;
+    const vez = casa.vez;
+    for (const k in r) la[k] = dados[n][k];
+    FB.setDoc(casa.ref(n), { r }, { merge: true }).catch(e => { if (vez !== casa.vez) return; casaParar(); casaEstado(negado(e) ? "negado" : "erro", negado(e) ? "O Firebase não liberou a lista desta casa. A sua lista continua neste aparelho." : ""); });
+  }
+}
+function enviar() { if (casaOn()) casaEnviar(); else agendar(); }
+function pessoasHtml() {
+  return ((casa.info && casa.info.emails) || []).map(e => `<li><span>${esc(e)}${e === casa.info.donoEmail ? " (dono)" : e === email() ? " (você)" : ""}</span>${souDono() && e !== casa.info.donoEmail ? `<button class="link" data-a="casaRemover" data-e="${esc(e)}">Remover</button>` : ""}</li>`).join("");
+}
+function casaHtml() {
+  let h = `<p><b>Lista da casa</b>${email() ? `<br>Você entrou como ${esc(email())}.` : ""}</p><p id="sincTexto"></p>`;
+  if (!casa.user) h += `<button class="btn sim cheio" data-a="casaEntrar">Entrar</button>`;
+  else if (casa.info) h += `<p class="nota">Quem está na casa vê e mexe na mesma lista:</p><ul class="pessoas" id="casaPessoas">${pessoasHtml()}</ul>` +
+    (souDono() ? `<label class="rot" for="fConvite">Convidar pelo e-mail</label><input class="campo" id="fConvite" type="email" autocomplete="off" placeholder="e-mail da pessoa"><div class="erro" id="fErro" role="status"></div><button class="btn sim cheio" data-a="casaConvidar">Convidar</button><p class="nota">A casa é a mesma do Monetário: quem você convida também vê os gastos e ganhos de lá.</p>` : "");
+  else h += `<p class="nota">Peça para o dono da casa convidar este e-mail, em Ajustes, e depois toque em Tentar de novo.</p><button class="btn sim cheio" data-a="casaTentar">Tentar de novo</button>`;
+  return h + `<button class="btn cheio" data-a="casaSair">Sair da lista da casa neste aparelho</button>`;
+}
+function folhaCasa(criar) {
+  fbCarregar().catch(() => {});
+  const em = $("fEmail") ? $("fEmail").value : lsLer("vfcc_email") || "";
+  folha(criar ? "Criar conta" : "Lista da casa",
+    `<p>${criar ? "Use o e-mail que foi convidado e crie uma senha só para os apps." : "Entre com o mesmo e-mail e a mesma senha do Monetário."}</p>
+     <form id="fCasa" data-criar="${criar ? 1 : ""}"><label class="rot" for="fEmail">E-mail</label><input class="campo" id="fEmail" type="email" autocomplete="username" required value="${esc(em)}">
+     <label class="rot" for="fSenha">Senha${criar ? " (mínimo de 6 caracteres)" : ""}</label><input class="campo" id="fSenha" type="password" autocomplete="${criar ? "new" : "current"}-password" required minlength="6">
+     <div class="erro" id="fErro" role="status"></div>
+     <button class="btn sim cheio" type="submit" id="fEntrar">${criar ? "Criar conta e entrar" : "Entrar"}</button></form>
+     <div class="acoes" style="margin-top:10px">${criar ? `<button class="link" data-a="casaEntrar">Já tenho conta</button>` : `<button class="link" data-a="casaCriar">Criar conta</button><button class="link" data-a="casaSenha">Esqueci a senha</button>`}</div>
+     <p class="nota">O que já está neste aparelho entra na lista da casa. Nada é apagado.</p>`);
+}
+const erroAuth = e => { const c = String((e && (e.code || e.message)) || "");
+  return /invalid-credential|wrong-password|user-not-found/.test(c) ? "E-mail ou senha não conferem." : /email-already/.test(c) ? "Já existe uma conta com esse e-mail. Toque em “Já tenho conta”."
+    : /weak-password/.test(c) ? "A senha precisa ter pelo menos 6 caracteres." : /invalid-email/.test(c) ? "Esse e-mail não parece certo." : /too-many/.test(c) ? "Muitas tentativas. Espere alguns minutos."
+    : /network/.test(c) ? "Sem conexão com a internet." : "Não deu certo (" + c + "). Tente de novo."; };
+$("folha").addEventListener("submit", async e => {
+  e.preventDefault(); if (e.target.id !== "fCasa") return;
+  const em = $("fEmail").value.trim().toLowerCase(), senha = $("fSenha").value, criar = !!e.target.dataset.criar;
+  $("fEntrar").disabled = true; $("fErro").textContent = "Entrando…";
+  try {
+    await fbCarregar();
+    await (criar ? FB.createUserWithEmailAndPassword : FB.signInWithEmailAndPassword)(auth, em, senha);
+  } catch (x) { if ($("fErro")) { $("fErro").textContent = erroAuth(x); $("fEntrar").disabled = false; } return; }
+  lsPor("vfcc_email", em);
+  if (!casaOn()) lsPor(CHAVE + "_antes_da_casa", JSON.stringify(dados));  // cópia de segurança da lista deste aparelho
+  clearTimeout(sinc.timer); casa.user = auth.currentUser;
+  lsPor("vfcc_casa", "1"); fechar(); casaAbrir();
+});
 
 /* ---------- toques ---------- */
 const acoes = {
@@ -633,7 +767,7 @@ const acoes = {
     const id = b.dataset.id; if (saindo.has(id)) return;
     // guarda na hora (se o app fechar, não se perde); só a tela espera a animação
     saindo.add(id); b.classList.add("saindo");
-    marca(id, qtd(id), 1); guardar(); agendar();
+    marca(id, qtd(id), 1); guardar(); enviar();
     const n = faltam().length;
     $("nMercado").textContent = n ? " " + n : ""; $("resumoMercado").textContent = n === 0 ? "Não falta nada" : n === 1 ? "Falta 1" : "Faltam " + n;
     avisar("Peguei: " + produto(id).nome, () => acoes.devolver({ dataset: { id } }));
@@ -649,14 +783,37 @@ const acoes = {
   apagarCompra: b => mudar(() => por("compras", b.dataset.id, { x: 1 }), "Compra apagada"),
   desfazer: () => { const f = voltarAtras; $("toast").hidden = true; voltarAtras = null; if (f) f(); },
   driveLigar, driveDesligar,
-  sincronizar: () => { if (!driveOn()) folhaAjustes(); else if (tokOk()) sincronizar(); else driveLigar(); },
+  casaEntrar: () => folhaCasa(false), casaCriar: () => folhaCasa(true),
+  casaSenha: async () => {
+    const em = $("fEmail").value.trim(); if (!em) { $("fErro").textContent = "Escreva o seu e-mail e toque de novo em Esqueci a senha."; return; }
+    let m; try { await fbCarregar(); await FB.sendPasswordResetEmail(auth, em); m = "Se houver conta com esse e-mail, o link para criar outra senha chega nele. Olhe também o spam."; } catch (e) { m = erroAuth(e); }
+    if ($("fErro")) $("fErro").textContent = m;
+  },
+  casaTentar: () => { fechar(); casaAbrir(); },
+  casaConvidar: async () => {
+    const em = $("fConvite").value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $("fErro").textContent = "Escreva um e-mail válido."; return; }
+    let m; try { await FB.updateDoc(FB.doc(fs, "casas", lsLer("vfcc_casa_id")), { emails: FB.arrayUnion(em) }); m = "Convite feito para " + em + "."; if ($("fConvite")) $("fConvite").value = ""; } catch (e) { m = "Não consegui convidar. Confira a internet."; }
+    if ($("fErro")) $("fErro").textContent = m;
+  },
+  casaRemover: async b => {
+    if (!b.dataset.certeza) { b.dataset.certeza = "1"; b.textContent = "Confirmar"; return; }
+    try { await FB.updateDoc(FB.doc(fs, "casas", lsLer("vfcc_casa_id")), { emails: FB.arrayRemove(b.dataset.e) }); } catch (e) { avisar("Não consegui remover."); }
+  },
+  casaSair: async () => {
+    casaParar(); ["vfcc_casa", "vfcc_casa_id"].forEach(k => lsPor(k, "")); fechar(); casa.estado = ""; sincEstado("");
+    avisar("Este aparelho saiu da lista da casa. O que está aqui continua.");
+    try { if (auth) await FB.signOut(auth); } catch (e) {}
+    if (driveOn()) { gisCarregar(); sincronizar(); }
+  },
+  sincronizar: () => { if (casaOn()) { if (casa.estado === "entrar") folhaCasa(false); else { folhaAjustes(); if (casa.estado === "erro") casaIniciar(); } } else if (!driveOn()) folhaAjustes(); else if (tokOk()) sincronizar(); else driveLigar(); },
   instalar: async () => { const p = pedirInstalar; pedirInstalar = null; fechar(); if (p) p.prompt(); }
 };
 $("app").addEventListener("click", e => {
   if (e.target === $("fundo")) return fechar();
   const b = e.target.closest("[data-a]"); if (b) acoes[b.dataset.a](b);
 });
-$("busca").addEventListener("input", () => { casa(); $("telaCasa").querySelector(".rolagem").scrollTop = 0; });
+$("busca").addEventListener("input", () => { catalogo(); $("telaCasa").querySelector(".rolagem").scrollTop = 0; });
 // Enter na busca marca o produto achado (no computador dá para montar a lista só pelo teclado)
 $("busca").addEventListener("keydown", e => {
   const alvo = limpo(e.target.value); if (e.key !== "Enter" || !alvo) return;
@@ -670,14 +827,15 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("fundo").hidden) fechar();
   if (e.key === "Enter" && e.target.id === "fNome") acoes.salvarProduto($("fPrincipal"));
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!saindo.size) desenhar(); sincronizar(); });
-addEventListener("online", sincronizar);
-setInterval(() => { if (!document.hidden) sincronizar(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!saindo.size) desenhar(); atualizar(); });
+addEventListener("online", atualizar);
+function atualizar() { if (casaOn()) { if (!casa.ref) casaIniciar(); else casaEnviar(); } else sincronizar(); }
+setInterval(() => { if (!document.hidden) atualizar(); }, 60000);
 // Aberto em duas abas: a outra mudou, esta acompanha
 addEventListener("storage", e => { if (e.key === CHAVE && e.newValue) { try { const d = conferir(JSON.parse(e.newValue)); if (d) { dados = juntar(dados, d); acertarRelogio(); desenhar(); } } catch (x) {} } });
 
 guardar(); desenhar(); sincEstado("");
-if (driveOn()) { gisCarregar(); sincronizar(); }
+if (casaOn()) casaIniciar(); else if (driveOn()) { gisCarregar(); sincronizar(); }
 if (!DENTRO && location.protocol === "https:") {
   if ("serviceWorker" in navigator) {
     const tinha = !!navigator.serviceWorker.controller;

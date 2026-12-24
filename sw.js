@@ -1,6 +1,6 @@
 // Videofotista Catacompras: guarda os arquivos para funcionar sem internet
-const CACHE = "catacompras-1.1.0";
-const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "catacompras-1.2.0";
+const ARQUIVOS = ["./", "index.html", "firebase.min.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
