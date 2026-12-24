@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Videofotista Catacompras</title>
+<meta name="claude:search" content="Lista de compras de supermercado para celular. Em casa a pessoa marca num catálogo o que precisa; no mercado toca no que pegou e o item some da lista; o histórico guarda cada compra com data e mercado. Fundo cinza, cartões escuros e amarelo.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#737373">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Catacompras">
+<style>
+/* Paleta do Renato: cinza #737373, cartões #4a4a4a, amarelo #FFDE59, branco. Tema único. */
+:root { --bg:#737373; --card:#4a4a4a; --card2:#3b3b3b; --linha:rgba(255,255,255,.12); --txt:#f3f3f3; --suave:#d0d0d0; --amarelo:#FFDE59; --verde:#6FD08C; --escuro:#1d1d1d; color-scheme:dark; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html, body { margin:0; height:100%; background:var(--bg); }
+body { color:var(--txt); font:16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Roboto, Arial, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
+#app { height:100vh; height:100dvh; display:flex; flex-direction:column; position:relative; overflow:hidden; user-select:none; -webkit-user-select:none; }
+button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+input { font:inherit; color:#fff; user-select:text; -webkit-user-select:text; }
+input::placeholder { color:#c4c4c4; opacity:1; }
+a { color:var(--amarelo); }
+:focus-visible { outline:2px solid var(--amarelo); outline-offset:2px; }
+.col { width:100%; max-width:560px; margin:0 auto; padding-left:max(14px, env(safe-area-inset-left)); padding-right:max(14px, env(safe-area-inset-right)); }
+
+header { flex:none; text-align:center; padding-top:calc(16px + env(safe-area-inset-top)); padding-bottom:8px; }
+h1 { margin:0; display:inline-flex; flex-direction:column; gap:2px; font-weight:900; font-size:26px; line-height:1; letter-spacing:1.3px; }
+h1 .marca { display:flex; align-items:center; justify-content:center; color:#fff; white-space:nowrap; }
+h1 .marca svg { width:24px; height:24px; margin:0 2px; flex:none; }
+h1 .app { color:var(--amarelo); white-space:nowrap; }
+.data { margin-top:7px; color:#fff; font-size:14px; }
+nav { display:flex; gap:6px; margin-top:12px; }
+nav button { flex:1 1 auto; min-height:46px; border-radius:999px; border:1px solid var(--linha); padding:0 8px; font-weight:700; font-size:15px; background:var(--card); color:#fff; white-space:nowrap; }
+nav button[aria-current="page"] { background:var(--amarelo); color:var(--escuro); border-color:var(--amarelo); }
+
+.tela { flex:1; min-height:0; display:flex; flex-direction:column; }
+.barra { flex:none; display:flex; gap:8px; padding-top:6px; padding-bottom:10px; }
+.campo { width:100%; min-width:0; height:50px; background:#434343; border:2px solid var(--amarelo); border-radius:12px; padding:0 14px; font-size:17px; }
+.barra .campo { flex:1; }
+.rolagem { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.35) transparent; }
+.rolagem > .col { padding-bottom:20px; }
+#telaMercado .rolagem > .col { padding-bottom:84px; }
+
+.btn { min-height:50px; border-radius:12px; border:1px solid var(--linha); background:var(--card2); color:#fff; font-weight:700; font-size:17px; padding:8px 16px; }
+.btn.sim { background:var(--amarelo); color:var(--escuro); border-color:var(--amarelo); }
+.btn.cheio { width:100%; min-height:54px; margin-top:8px; }
+.btn.pilula { border-radius:999px; padding:0 20px; }
+.btn.perigo { color:#FFB4A8; }
+
+.grupo { color:#fff; font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin:12px 4px 6px; }
+.prod { display:flex; align-items:center; background:var(--card); border-radius:12px; margin-bottom:6px; border-left:4px solid transparent; }
+.prod.on { border-left-color:var(--amarelo); }
+.prod .marcar { flex:1; min-width:0; min-height:56px; display:flex; align-items:center; gap:12px; text-align:left; background:none; border:0; border-radius:12px; padding:8px 6px 8px 12px; }
+.bola { flex:none; width:30px; height:30px; border-radius:50%; border:2px solid rgba(255,255,255,.6); display:grid; place-items:center; }
+.bola svg { width:62%; height:62%; opacity:0; }
+.on .bola { background:var(--amarelo); border-color:var(--amarelo); }
+.on .bola svg { opacity:1; }
+.nome { flex:1; min-width:0; font-size:18px; overflow-wrap:anywhere; }
+.on .nome b { font-weight:700; }
+.nome b { font-weight:400; }
+.nome small { display:block; font-size:13px; color:var(--suave); font-weight:400; }
+.redondo { flex:none; width:44px; height:44px; border-radius:50%; background:var(--card2); border:1px solid var(--linha); font-size:22px; line-height:1; padding:0; display:grid; place-items:center; }
+.redondo svg { width:19px; height:19px; }
+.lapis { background:none; border:0; color:var(--suave); margin-right:4px; }
+.qtd { flex:none; display:flex; align-items:center; padding-right:6px; }
+.qtd span { min-width:32px; text-align:center; font-weight:700; font-size:18px; }
+
+.pegar { width:100%; min-height:66px; display:flex; align-items:center; gap:14px; text-align:left; background:var(--card); border:0; border-radius:12px; padding:10px 14px; margin-bottom:7px; transition:opacity .28s .12s, transform .28s .12s; }
+.pegar .bola { width:36px; height:36px; }
+.pegar .nome { font-size:21px; font-weight:600; color:#fff; }
+.pegar.saindo { opacity:0; transform:translateX(30px); }
+.pegar.saindo .bola { background:var(--verde); border-color:var(--verde); }
+.pegar.saindo .bola svg { opacity:1; }
+.num { flex:none; background:var(--amarelo); color:var(--escuro); border-radius:999px; padding:3px 12px; font-weight:800; font-size:18px; }
+.pegos { margin-top:22px; border-top:1px solid rgba(255,255,255,.3); padding-top:4px; }
+.pego { display:flex; align-items:center; gap:12px; background:#5c5c5c; border-radius:12px; padding:4px 6px 4px 14px; margin-bottom:6px; }
+.pego svg { width:22px; height:22px; flex:none; }
+.pego .nome { font-size:17px; color:#ececec; }
+.link { flex:none; min-height:44px; background:none; border:0; padding:0 12px; font-weight:600; text-decoration:underline; color:#fff; }
+.vazio { border:1px dashed rgba(255,255,255,.55); border-radius:12px; padding:28px 16px; margin-top:10px; text-align:center; color:#fff; }
+.vazio b { display:block; font-size:21px; margin-bottom:6px; }
+
+.compra { background:var(--card); border-radius:12px; margin-bottom:8px; }
+.compra .topo { width:100%; min-height:64px; display:flex; align-items:center; gap:10px; text-align:left; background:none; border:0; border-radius:12px; padding:10px 14px; }
+.compra .topo b { display:block; font-size:18px; }
+.compra .topo small { font-size:15px; color:var(--suave); }
+.compra .topo span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.compra .topo svg { width:20px; height:20px; flex:none; transition:transform .15s; }
+.compra .topo[aria-expanded="true"] svg { transform:rotate(180deg); }
+.compra .dentro { padding:0 14px 14px; }
+.compra ul { margin:0 0 10px; padding:0; list-style:none; font-size:17px; }
+.compra li { padding:6px 0; border-top:1px solid var(--linha); overflow-wrap:anywhere; }
+.compra p { margin:0 0 12px; font-size:15px; color:var(--suave); }
+.acoes { display:flex; flex-wrap:wrap; gap:8px; }
+.acoes .btn { min-height:46px; font-size:15px; padding:6px 14px; }
+
+footer { flex:none; background:#3B3B3B; border-top:1px solid var(--linha); }
+footer .col { display:flex; align-items:center; gap:10px; padding-top:10px; padding-bottom:max(12px, env(safe-area-inset-bottom)); }
+footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:700; }
+
+.fundo { position:absolute; inset:0; z-index:5; background:rgba(20,20,20,.6); display:flex; align-items:flex-end; justify-content:center; }
+.folha { width:100%; max-width:560px; max-height:94%; overflow-y:auto; background:#474747; border-radius:18px 18px 0 0; padding:16px 16px max(18px, env(safe-area-inset-bottom)); }
+.folha .cab { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.folha h2 { margin:0; font-size:21px; color:#fff; }
+.folha .rot { display:block; margin:12px 0 6px; font-size:15px; color:var(--suave); }
+.folha p { margin:10px 0; font-size:16px; }
+.folha .campo { background:var(--card2); }
+.pilulas { display:flex; flex-wrap:wrap; gap:8px; }
+.pilulas button { min-height:44px; border-radius:999px; border:1px solid rgba(255,255,255,.18); padding:0 14px; font-weight:600; background:var(--card2); max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.pilulas button[aria-pressed="true"] { background:var(--amarelo); color:var(--escuro); }
+.erro { min-height:22px; margin:8px 0 4px; font-size:15px; color:var(--amarelo); }
+
+.toast { position:absolute; z-index:6; left:14px; right:14px; bottom:calc(84px + env(safe-area-inset-bottom)); margin:0 auto; max-width:440px; min-height:56px; background:#2f2f2f; border-radius:28px; padding:6px 6px 6px 18px; display:flex; gap:10px; align-items:center; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+.toast span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.toast .btn { min-height:44px; font-size:16px; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="col">
+    <h1 aria-label="Videofotista Catacompras"><span class="marca"><span>VIDEOF</span><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.8" fill="none" stroke="#FFDE59" stroke-width="3.4"/><path d="M6.8 8.6h2l1.7 6.6h6.3l1.7-4.8H9.4" fill="none" stroke="#FFDE59" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11.4" cy="18" r="1.35" fill="#FFDE59"/><circle cx="16" cy="18" r="1.35" fill="#FFDE59"/></svg><span>TISTA</span></span><span class="app">CATACOMPRAS</span></h1>
+    <div class="data" id="hoje"></div>
+    <nav aria-label="Telas">
+      <button data-a="tela" data-v="casa">Em casa</button>
+      <button data-a="tela" data-v="mercado">No mercado<span id="nMercado"></span></button>
+      <button data-a="tela" data-v="historico">Histórico</button>
+    </nav>
+  </header>
+
+  <section class="tela" id="telaCasa">
+    <div class="col barra">
+      <input class="campo" id="busca" type="search" autocomplete="off" enterkeyhint="search" aria-label="Buscar produto" placeholder="Buscar produto">
+      <button class="btn sim" data-a="novo">+ Produto</button>
+    </div>
+    <div class="rolagem"><div class="col" id="listaCasa"></div></div>
+    <footer><div class="col">
+      <span class="resumo" id="resumoCasa"></span>
+      <button class="redondo" data-a="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+      <button class="btn sim pilula" data-a="tela" data-v="mercado">Ir às compras</button>
+    </div></footer>
+  </section>
+
+  <section class="tela" id="telaMercado" hidden>
+    <div class="rolagem"><div class="col" id="listaMercado"></div></div>
+    <footer><div class="col">
+      <span class="resumo" id="resumoMercado"></span>
+      <button class="btn pilula" id="btnTerminar" data-a="terminar">Terminar compra</button>
+    </div></footer>
+  </section>
+
+  <section class="tela" id="telaHistorico" hidden>
+    <div class="rolagem"><div class="col" id="listaHistorico"></div></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button class="btn sim pilula" id="toastBtn" data-a="desfazer">Desfazer</button></div>
+  <div class="fundo" id="fundo" hidden><div class="folha" id="folha" role="dialog" aria-modal="true"></div></div>
+  <input type="file" id="arquivo" accept=".json,application/json" hidden>
+</div>
+
+<script>
+"use strict";
+{
+const VERSAO = "1.0.0";
+const CHAVE = "vf_catacompras";
+const SETORES = ["Hortifrúti", "Padaria", "Mercearia", "Carnes e frios", "Laticínios e ovos", "Bebidas", "Limpeza", "Higiene", "Outros"];
+const CATALOGO = {
+  "Hortifrúti": "Abacate, Alface, Alho, Banana prata, Batata, Cebola, Cenoura, Laranja, Limão, Maçã, Mamão, Tomate",
+  "Padaria": "Biscoito, Bolo, Chips de arroz, Pão de forma, Pão francês, Torrada",
+  "Mercearia": "Açúcar, Arroz, Atum, Azeite, Café, Farinha de trigo, Feijão, Macarrão, Molho de tomate, Óleo, Sal, Vinagre",
+  "Carnes e frios": "Carne moída, Frango, Linguiça, Peixe, Presunto, Queijo minas, Queijo muçarela",
+  "Laticínios e ovos": "Iogurte, Leite, Manteiga, Ovos, Requeijão",
+  "Bebidas": "Água com gás, Água sem gás, Chá de limão, Refrigerante, Suco de uva",
+  "Limpeza": "Água sanitária, Amaciante, Desinfetante, Detergente, Esponja, Papel-toalha, Sabão em pó, Saco de lixo",
+  "Higiene": "Creme dental, Desodorante, Fio dental, Papel higiênico, Sabonete, Shampoo"
+};
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const limpo = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const copia = x => JSON.parse(JSON.stringify(x));
+const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+const maiuscula = t => t.charAt(0).toUpperCase() + t.slice(1);
+const CHECK = cor => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="${cor}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const LAPIS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
+
+// Datas sempre no horário do aparelho, no formato AAAA-MM-DD
+const diaDe = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const lerDia = s => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
+const porExtenso = s => {
+  const d = lerDia(s), o = { weekday: "long", day: "numeric", month: "long" };
+  if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+  return maiuscula(d.toLocaleDateString("pt-BR", o));
+};
+const haQuanto = s => {
+  const n = Math.round((lerDia(diaDe(new Date())) - lerDia(s)) / 864e5);
+  return n <= 0 ? "hoje" : n === 1 ? "ontem" : n < 60 ? "há " + n + " dias" : "em " + lerDia(s).toLocaleDateString("pt-BR");
+};
+
+/* ---------- dados ---------- */
+function inicial() {
+  const itens = [];
+  for (const setor in CATALOGO) CATALOGO[setor].split(", ").forEach(nome => itens.push({ id: novoId() + itens.length, nome, setor }));
+  return { app: "catacompras", v: 1, itens, sel: {}, pegos: [], compras: [] };
+}
+// Confere e arruma dados lidos do aparelho ou de um backup; devolve null se não forem do Catacompras
+function conferir(x) {
+  if (!x || x.app !== "catacompras" || !Array.isArray(x.itens)) return null;
+  const itens = x.itens.filter(p => p && p.id && typeof p.nome === "string" && p.nome.trim())
+    .map(p => ({ id: String(p.id), nome: p.nome, setor: SETORES.includes(p.setor) ? p.setor : "Outros" }));
+  const ids = new Set(itens.map(p => p.id)), sel = {};
+  for (const id in x.sel || {}) if (ids.has(id)) sel[id] = Math.max(1, Math.floor(Number(x.sel[id])) || 1);
+  const pegos = (Array.isArray(x.pegos) ? x.pegos : []).filter(id => sel[id]);
+  const compras = (Array.isArray(x.compras) ? x.compras : [])
+    .filter(c => c && /^\d{4}-\d{2}-\d{2}$/.test(c.dia) && Array.isArray(c.itens))
+    .map(c => ({ id: String(c.id || novoId()), dia: c.dia, mercado: String(c.mercado || ""),
+      itens: c.itens.filter(i => i && i.nome).map(i => ({ nome: String(i.nome), setor: SETORES.includes(i.setor) ? i.setor : "Outros", q: Math.max(1, Math.floor(Number(i.q)) || 1) })),
+      faltou: (Array.isArray(c.faltou) ? c.faltou : []).map(String) }));
+  return { app: "catacompras", v: 1, itens, sel, pegos, compras };
+}
+let podeGuardar = true;
+function ler() {
+  let bruto = null;
+  try { bruto = localStorage.getItem(CHAVE); } catch (e) { podeGuardar = false; }
+  if (!bruto) return inicial();
+  let d = null;
+  try { d = conferir(JSON.parse(bruto)); } catch (e) {}
+  if (d) return d;
+  try { localStorage.setItem(CHAVE + "_recuperar", bruto); } catch (e) {}  // nunca descarta o que não conseguiu ler
+  return inicial();
+}
+function guardar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(dados)); podeGuardar = true; }
+  catch (e) { if (podeGuardar) avisar("Este aparelho não deixou guardar a lista."); podeGuardar = false; }
+}
+let dados = ler();
+let tela = dados.pegos.length ? "mercado" : "casa";  // fechou no meio da compra? volta direto para ela
+let aberta = null, voltarAtras = null, tToast = 0, form = null;
+const saindo = new Set();
+
+const produto = id => dados.itens.find(p => p.id === id);
+const ordenar = l => [...l].sort((a, b) => SETORES.indexOf(a.setor) - SETORES.indexOf(b.setor) || a.nome.localeCompare(b.nome, "pt-BR"));
+const marcados = () => ordenar(dados.itens.filter(p => dados.sel[p.id]));
+const faltam = () => marcados().filter(p => !dados.pegos.includes(p.id));
+const comprasOrdenadas = () => dados.compras.map((c, i) => [c, i]).sort((a, b) => b[0].dia.localeCompare(a[0].dia) || b[1] - a[1]).map(x => x[0]);
+function porSetor(lista, linha) {
+  let html = "", s = null;
+  for (const p of lista) { if (p.setor !== s) { s = p.setor; html += `<h2 class="grupo">${esc(s)}</h2>`; } html += linha(p); }
+  return html;
+}
+
+/* ---------- desenho das telas ---------- */
+function desenhar() {
+  $("hoje").textContent = maiuscula(new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }));
+  $("telaCasa").hidden = tela !== "casa"; $("telaMercado").hidden = tela !== "mercado"; $("telaHistorico").hidden = tela !== "historico";
+  document.querySelectorAll("nav button").forEach(b => b.dataset.v === tela ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  const n = faltam().length;
+  $("nMercado").textContent = n ? " " + n : "";
+  if (tela === "casa") casa(); else if (tela === "mercado") mercado(n); else historico();
+}
+function casa() {
+  const busca = $("busca").value.trim(), alvo = limpo(busca);
+  const ultima = {};
+  for (const c of dados.compras) for (const i of c.itens) { const k = limpo(i.nome); if (!ultima[k] || c.dia > ultima[k]) ultima[k] = c.dia; }
+  const achados = ordenar(dados.itens.filter(p => limpo(p.nome).includes(alvo)));
+  let html = "";
+  if (alvo && !dados.itens.some(p => limpo(p.nome) === alvo)) html += `<button class="btn sim cheio" data-a="novoBusca">Acrescentar “${esc(maiuscula(busca))}”</button>`;
+  html += porSetor(achados, p => {
+    const q = dados.sel[p.id], u = ultima[limpo(p.nome)], nome = esc(p.nome);
+    return `<div class="prod${q ? " on" : ""}"><button class="marcar" data-a="marcar" data-id="${esc(p.id)}" aria-pressed="${!!q}"><span class="bola">${CHECK("#1d1d1d")}</span><span class="nome"><b>${nome}</b>${u ? `<small>Comprado ${haQuanto(u)}</small>` : ""}</span></button>` +
+      (q ? `<div class="qtd"><button class="redondo" data-a="menos" data-id="${esc(p.id)}" aria-label="Diminuir quantidade de ${nome}">−</button><span>${q}</span><button class="redondo" data-a="mais" data-id="${esc(p.id)}" aria-label="Aumentar quantidade de ${nome}">+</button></div>`
+         : `<button class="redondo lapis" data-a="editar" data-id="${esc(p.id)}" aria-label="Editar ${nome}">${LAPIS}</button>`) + `</div>`;
+  });
+  $("listaCasa").innerHTML = html;
+  const m = marcados().length;
+  $("resumoCasa").textContent = m ? plural(m, "marcado", "marcados") : "Nada marcado";
+}
+function mercado(n) {
+  const f = marcados().filter(p => !dados.pegos.includes(p.id) || saindo.has(p.id)), pegos = dados.pegos.filter(id => !saindo.has(id)), m = marcados().length;
+  let html = "";
+  if (!f.length) html += m ? `<div class="vazio"><b>Pegou tudo!</b>Toque em “Terminar compra” para guardar no histórico.</div>`
+    : `<div class="vazio"><b>Lista vazia</b>Marque os produtos em “Em casa”.</div>`;
+  html += porSetor(f, p => { const q = dados.sel[p.id];
+    return `<button class="pegar${saindo.has(p.id) ? " saindo" : ""}" data-a="pegar" data-id="${esc(p.id)}"><span class="bola">${CHECK("#1d1d1d")}</span><span class="nome">${esc(p.nome)}</span>${q > 1 ? `<span class="num">${q}</span>` : ""}</button>`; });
+  if (pegos.length) html += `<div class="pegos"><h2 class="grupo">Já peguei (${pegos.length})</h2>` + pegos.map(id => { const p = produto(id), q = dados.sel[id];
+    return `<div class="pego">${CHECK("#8BE5A5")}<span class="nome">${esc(p.nome)}${q > 1 ? ", " + q : ""}</span><button class="link" data-a="devolver" data-id="${esc(id)}" aria-label="Voltar ${esc(p.nome)} para a lista">Voltar</button></div>`; }).join("") + `</div>`;
+  $("listaMercado").innerHTML = html;
+  $("resumoMercado").textContent = !m ? "" : n === 0 ? "Não falta nada" : n === 1 ? "Falta 1" : "Faltam " + n;
+  $("btnTerminar").hidden = !m;
+}
+const itemTexto = i => i.nome + (i.q > 1 ? ", " + i.q : "");
+function historico() {
+  const l = comprasOrdenadas();
+  $("listaHistorico").innerHTML = l.length ? `<h2 class="grupo">Compras feitas</h2>` + l.map(c => {
+    const on = aberta === c.id, id = esc(c.id);
+    return `<div class="compra"><button class="topo" data-a="abrirCompra" data-id="${id}" aria-expanded="${on}"><span><b>${esc(porExtenso(c.dia))}</b><small>${c.mercado ? esc(c.mercado) + " · " : ""}${plural(c.itens.length, "produto", "produtos")}</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` +
+      (on ? `<div class="dentro"><ul>${c.itens.map(i => `<li>${esc(itemTexto(i))}</li>`).join("")}</ul>${c.faltou.length ? `<p>Não achou: ${esc(c.faltou.join(", "))}</p>` : ""}<div class="acoes"><button class="btn sim" data-a="repetir" data-id="${id}">Marcar de novo</button><button class="btn" data-a="copiar" data-id="${id}">Copiar lista</button><button class="btn perigo" data-a="apagarCompra" data-id="${id}">Apagar</button></div></div>` : "") + `</div>`;
+  }).join("") : `<div class="vazio"><b>Nenhuma compra ainda</b>Quando você tocar em “Terminar compra”, ela aparece aqui com a data e o mercado.</div>`;
+}
+
+/* ---------- avisos e desfazer ---------- */
+function avisar(msg, desfazer) {
+  voltarAtras = desfazer || null;
+  $("toastMsg").textContent = msg; $("toastBtn").hidden = !desfazer; $("toast").hidden = false;
+  clearTimeout(tToast); tToast = setTimeout(() => { $("toast").hidden = true; voltarAtras = null; }, desfazer ? 5000 : 3500);
+}
+// Muda os dados, guarda e, se houver mensagem, oferece desfazer
+function mudar(fn, msg) {
+  const antes = copia(dados);
+  fn(); guardar(); desenhar();
+  if (msg) avisar(msg, () => { dados = antes; saindo.clear(); });
+}
+
+/* ---------- folhas (janelas que sobem) ---------- */
+let focoAntes = null;
+function folha(titulo, corpo) {
+  if ($("fundo").hidden) focoAntes = document.activeElement;
+  $("folha").setAttribute("aria-label", titulo);
+  $("folha").innerHTML = `<div class="cab"><h2>${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">✕</button></div>` + corpo;
+  $("fundo").hidden = false; $("toast").hidden = true;
+}
+function fechar() { $("fundo").hidden = true; $("folha").innerHTML = ""; form = null; if (focoAntes && focoAntes.isConnected) focoAntes.focus({ preventScroll: true }); }
+function folhaProduto(p, nome) {
+  form = { id: p ? p.id : null, setor: p ? p.setor : null };
+  folha(p ? "Editar produto" : "Acrescentar produto",
+    `<label class="rot" for="fNome">Nome do produto</label><input class="campo" id="fNome" type="text" autocomplete="off" maxlength="60" placeholder="Ex.: Água de coco" value="${esc(p ? p.nome : nome || "")}">
+     <span class="rot">Setor</span><div class="pilulas">${SETORES.map(s => `<button data-a="setor" data-v="${esc(s)}" aria-pressed="${form.setor === s}">${esc(s)}</button>`).join("")}</div>
+     <div class="erro" id="fErro" role="status"></div>` +
+    (p ? `<button class="btn sim cheio" data-a="salvarProduto">Salvar</button><button class="btn perigo cheio" data-a="apagarProduto">Apagar do catálogo</button>`
+       : `<button class="btn sim cheio" data-a="salvarProduto" data-v="marcar">Guardar e marcar para comprar</button><button class="btn cheio" data-a="salvarProduto">Só guardar no catálogo</button>`));
+  if (!p && !nome) $("fNome").focus();
+}
+function salvarProduto(marcar) {
+  const nome = maiuscula($("fNome").value.trim().replace(/\s+/g, " "));
+  if (!nome) { $("fErro").textContent = "Escreva o nome do produto."; $("fNome").focus(); return; }
+  const igual = dados.itens.find(p => p.id !== form.id && limpo(p.nome) === limpo(nome));
+  if (igual) { $("fErro").textContent = `${igual.nome} já está no catálogo, em ${igual.setor}.`; return; }
+  const { id, setor } = form;
+  $("busca").value = ""; fechar();
+  mudar(() => {
+    if (id) Object.assign(produto(id), { nome, setor });
+    else { const p = { id: novoId(), nome, setor: setor || "Outros" }; dados.itens.push(p); if (marcar) dados.sel[p.id] = 1; }
+  });
+  avisar(id ? `${nome}: salvo` : marcar ? `${nome}: guardado e marcado` : `${nome}: guardado no catálogo`);
+}
+function folhaTerminar() {
+  const f = faltam().length, k = dados.pegos.length;
+  if (!k) { avisar("Toque nos produtos que pegou antes de terminar."); return; }
+  const mercados = [...new Set(comprasOrdenadas().map(c => c.mercado).filter(Boolean))].slice(0, 5), hoje = diaDe(new Date());
+  folha("Terminar compra",
+    `<p>Você pegou ${plural(k, "produto", "produtos")}.${f ? ` ${f === 1 ? "Falta 1, que continua marcado" : `Faltam ${f}, que continuam marcados`} para a próxima vez.` : ""}</p>
+     <label class="rot" for="fMercado">Mercado (opcional)</label><input class="campo" id="fMercado" type="text" autocomplete="off" maxlength="40" placeholder="Onde você comprou?" value="${esc(mercados[0] || "")}">
+     ${mercados.length > 1 ? `<div class="pilulas" style="margin-top:8px">${mercados.map(m => `<button data-a="mercado" data-v="${esc(m)}">${esc(m)}</button>`).join("")}</div>` : ""}
+     <label class="rot" for="fDia">Data da compra</label><input class="campo" id="fDia" type="date" max="${hoje}" value="${hoje}">
+     <button class="btn sim cheio" style="margin-top:16px" data-a="salvarCompra">Guardar no histórico</button>`);
+}
+function salvarCompra() {
+  const mercado = $("fMercado").value.trim().replace(/\s+/g, " "), dia = /^\d{4}-\d{2}-\d{2}$/.test($("fDia").value) ? $("fDia").value : diaDe(new Date());
+  fechar(); saindo.clear();
+  mudar(() => {
+    const c = { id: novoId(), dia, mercado, faltou: faltam().map(p => p.nome),
+      itens: marcados().filter(p => dados.pegos.includes(p.id)).map(p => ({ nome: p.nome, setor: p.setor, q: dados.sel[p.id] })) };
+    dados.compras.push(c);
+    dados.pegos.forEach(id => delete dados.sel[id]);
+    dados.pegos = []; aberta = c.id; tela = "historico";
+  }, "Compra guardada");
+  $("telaHistorico").querySelector(".rolagem").scrollTop = 0;
+}
+function repetir(c) {
+  let novos = 0;
+  mudar(() => c.itens.forEach(i => {
+    let p = dados.itens.find(x => limpo(x.nome) === limpo(i.nome));
+    if (!p) { p = { id: novoId() + novos, nome: i.nome, setor: i.setor }; dados.itens.push(p); }
+    dados.pegos = dados.pegos.filter(id => id !== p.id);
+    if (!dados.sel[p.id]) novos++;
+    dados.sel[p.id] = Math.max(dados.sel[p.id] || 0, i.q); tela = "casa";
+  }), "Lista marcada de novo");
+}
+async function copiar(c) {
+  const texto = `Compra de ${lerDia(c.dia).toLocaleDateString("pt-BR")}${c.mercado ? ", " + c.mercado : ""}\n` + c.itens.map(i => "- " + itemTexto(i)).join("\n") + (c.faltou.length ? "\nNão achei: " + c.faltou.join(", ") : "");
+  try { await navigator.clipboard.writeText(texto); avisar("Lista copiada. É só colar."); }
+  catch (e) {
+    folha("Copiar lista", `<p>Selecione o texto e copie:</p><textarea id="fTexto" readonly style="width:100%;height:220px;font:inherit;color:#fff;background:#3b3b3b;border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:12px"></textarea>`);
+    $("fTexto").value = texto; $("fTexto").select();
+  }
+}
+
+/* ---------- ajustes e backup ---------- */
+const DENTRO = window.top !== window;  // aberto dentro de outra página: baixar arquivo não funciona
+function folhaAjustes() {
+  folha("Ajustes",
+    `<p>A sua lista fica guardada só neste aparelho. Faça um backup de vez em quando, ou para levar tudo para outro aparelho.</p>` +
+    (DENTRO ? `<p>O backup aparece aqui quando o app for aberto pelo endereço dele.</p>` :
+    `<button class="btn sim cheio" data-a="exportar">Fazer backup</button><button class="btn cheio" data-a="importar">Trazer um backup</button>`) +
+    `<p style="text-align:center;color:var(--suave);font-size:15px;margin-top:18px">Videofotista Catacompras ${VERSAO}<br>Renato Neto, O Videofotista<br><a href="https://renatoneto.com.br" target="_blank" rel="noopener">renatoneto.com.br</a></p>`);
+}
+async function exportar() {
+  const nome = `Videofotista Catacompras - backup ${diaDe(new Date())}.json`, texto = JSON.stringify(dados, null, 1);
+  try {
+    const f = new File([texto], nome, { type: "application/json" });
+    if (matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); fechar(); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"), u = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
+  a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+  fechar(); avisar("Backup criado");
+}
+$("arquivo").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let d = null; try { d = conferir(JSON.parse(await f.text())); } catch (x) {}
+  fechar();
+  if (!d) { avisar("Esse arquivo não é um backup do Catacompras."); return; }
+  mudar(() => { dados = d; saindo.clear(); }, "Backup trazido");
+});
+
+/* ---------- toques ---------- */
+const acoes = {
+  tela: b => { tela = b.dataset.v; $("busca").value = ""; $("toast").hidden = true; desenhar(); },
+  marcar: b => { const id = b.dataset.id; mudar(() => { if (dados.sel[id]) { delete dados.sel[id]; dados.pegos = dados.pegos.filter(x => x !== id); } else dados.sel[id] = 1; }); },
+  mais: b => mudar(() => { dados.sel[b.dataset.id]++; }),
+  menos: b => mudar(() => { dados.sel[b.dataset.id] = Math.max(1, dados.sel[b.dataset.id] - 1); }),
+  novo: () => folhaProduto(null, ""),
+  novoBusca: () => folhaProduto(null, maiuscula($("busca").value.trim())),
+  editar: b => folhaProduto(produto(b.dataset.id)),
+  setor: b => { form.setor = b.dataset.v; $("folha").querySelectorAll('[data-a="setor"]').forEach(x => x.setAttribute("aria-pressed", x === b)); },
+  salvarProduto: b => salvarProduto(b.dataset.v === "marcar"),
+  apagarProduto: () => { const id = form.id, nome = produto(id).nome; fechar(); mudar(() => { dados.itens = dados.itens.filter(p => p.id !== id); delete dados.sel[id]; dados.pegos = dados.pegos.filter(x => x !== id); }, `${nome}: apagado`); },
+  pegar: b => {
+    const id = b.dataset.id; if (saindo.has(id)) return;
+    // guarda na hora (se o app fechar, não se perde); só a tela espera a animação
+    saindo.add(id); b.classList.add("saindo");
+    dados.pegos = [id, ...dados.pegos.filter(x => x !== id)]; guardar();
+    const n = faltam().length;
+    $("nMercado").textContent = n ? " " + n : ""; $("resumoMercado").textContent = n === 0 ? "Não falta nada" : n === 1 ? "Falta 1" : "Faltam " + n;
+    avisar("Peguei: " + produto(id).nome, () => acoes.devolver({ dataset: { id } }));
+    setTimeout(() => { if (saindo.delete(id)) desenhar(); }, 420);
+  },
+  devolver: b => { saindo.delete(b.dataset.id); mudar(() => { dados.pegos = dados.pegos.filter(x => x !== b.dataset.id); }); },
+  terminar: () => { saindo.clear(); desenhar(); folhaTerminar(); },
+  mercado: b => { $("fMercado").value = b.dataset.v; },
+  salvarCompra, exportar, importar: () => $("arquivo").click(), ajustes: folhaAjustes, fechar,
+  abrirCompra: b => { aberta = aberta === b.dataset.id ? null : b.dataset.id; desenhar(); },
+  repetir: b => repetir(dados.compras.find(c => c.id === b.dataset.id)),
+  copiar: b => copiar(dados.compras.find(c => c.id === b.dataset.id)),
+  apagarCompra: b => mudar(() => { dados.compras = dados.compras.filter(c => c.id !== b.dataset.id); }, "Compra apagada"),
+  desfazer: () => { const f = voltarAtras; $("toast").hidden = true; voltarAtras = null; if (f) { f(); guardar(); desenhar(); } }
+};
+$("app").addEventListener("click", e => {
+  if (e.target === $("fundo")) return fechar();
+  const b = e.target.closest("[data-a]"); if (b) acoes[b.dataset.a](b);
+});
+$("busca").addEventListener("input", () => { casa(); $("telaCasa").querySelector(".rolagem").scrollTop = 0; });
+$("busca").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("fundo").hidden) fechar(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !saindo.size) desenhar(); });
+// Aberto em duas abas: a outra mudou, esta acompanha
+addEventListener("storage", e => { if (e.key === CHAVE && e.newValue) { try { const d = conferir(JSON.parse(e.newValue)); if (d) { dados = d; saindo.clear(); voltarAtras = null; $("toast").hidden = true; desenhar(); } } catch (x) {} } });
+
+guardar(); desenhar();
+if (!DENTRO && location.protocol === "https:") {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+}
+</script>
+</body>
+</html>

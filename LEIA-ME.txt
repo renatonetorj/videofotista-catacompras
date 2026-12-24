@@ -1,0 +1,29 @@
+VIDEOFOTISTA CATACOMPRAS 1.0.0
+Lista de compras de supermercado. Renato Neto, O Videofotista.
+
+O QUE FAZ
+- Em casa: marque no catálogo o que precisa comprar. "+ Produto" acrescenta
+  produtos novos; o lápis muda o nome, o setor ou apaga.
+- No mercado: aparece só o que foi marcado. Tocou, saiu da lista.
+- Terminar compra: guarda a data, o mercado e o que você pegou.
+  O que você não achou continua marcado para a próxima vez.
+- Histórico: compras anteriores, com "Marcar de novo" e "Copiar lista".
+
+PUBLICAR NA WEB (GITHUB)
+1. Entre no GitHub e abra https://github.com/new
+2. Em "Repository name" escreva: videofotista-catacompras
+   Deixe em "Public" e clique em "Create repository".
+3. Na página seguinte, clique em "uploading an existing file" e arraste
+   os arquivos DE DENTRO desta pasta (não a pasta). Clique em "Commit changes".
+4. Vá em Settings > Pages. Em "Branch" escolha "main" e clique em "Save".
+5. Espere uns minutos e abra no celular:
+   https://apps.renatoneto.com.br/videofotista-catacompras/
+
+INSTALAR NO CELULAR
+iPhone: abra no Safari > Compartilhar > Adicionar à Tela de Início.
+Android: abra no Chrome > três pontinhos > Instalar app.
+Depois de aberto uma vez, funciona sem internet.
+
+ONDE FICAM OS DADOS
+Só no aparelho em que você usa. Em Ajustes (ao lado de "Ir às compras")
+há "Fazer backup" e "Trazer um backup".
