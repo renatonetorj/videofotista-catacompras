@@ -193,7 +193,7 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 <script>
 "use strict";
 {
-const VERSAO = "1.2.0";
+const VERSAO = "1.2.1";
 const CHAVE = "vf_catacompras2";
 const CHAVE_V1 = "vf_catacompras";  // dados da 1.0.0: lidos uma vez e nunca apagados
 const SETORES = ["Hortifrúti", "Padaria", "Mercearia", "Carnes e frios", "Laticínios e ovos", "Bebidas", "Limpeza", "Higiene", "Outros"];
@@ -649,7 +649,7 @@ function fbCarregar() {
     // nome próprio: sair daqui não derruba o login do Monetário no mesmo navegador
     const app = FB.initializeApp(FIREBASE, "catacompras");
     auth = FB.initializeAuth(app, { persistence: [FB.indexedDBLocalPersistence, FB.browserLocalPersistence] });
-    fs = FB.initializeFirestore(app, { localCache: FB.memoryLocalCache(), experimentalAutoDetectLongPolling: true });
+    fs = FB.initializeFirestore(app, { localCache: FB.memoryLocalCache(), experimentalForceLongPolling: true });
     FB.onAuthStateChanged(auth, u => { casa.user = u; if (!casaOn()) return; if (u) casaAbrir(); else { casaParar(); casaEstado("entrar"); } });
   }).catch(e => { fbP = null; throw e; });
 }

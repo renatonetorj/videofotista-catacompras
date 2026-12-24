@@ -1,5 +1,10 @@
-VIDEOFOTISTA CATACOMPRAS 1.2.0
+VIDEOFOTISTA CATACOMPRAS 1.2.1
 Lista de compras de supermercado. Renato Neto, O Videofotista.
+
+NOVO NA 1.2.1
+- Corrige o atraso na lista da casa: em algumas conexões, o que um marcava
+  só aparecia no outro aparelho na marcação seguinte. Agora chega na hora.
+- Atualize nos dois aparelhos. A lista e o histórico continuam.
 
 NOVO NA 1.2.0
 - Lista da casa: duas ou mais pessoas na mesma lista, cada uma com a sua
@@ -9,7 +14,7 @@ NOVO NA 1.2.0
 
 ATUALIZAR NO GITHUB
 1. Abra https://github.com/renatonetorj/videofotista-catacompras/upload/main
-2. Arraste TODOS os arquivos DE DENTRO desta pasta (há um novo: firebase.min.js).
+2. Arraste TODOS os arquivos DE DENTRO desta pasta.
 3. Clique em "Commit changes" e espere uns 2 minutos.
 4. Abra o app. Se ainda aparecer a versão antiga, feche e abra de novo.
    A versão aparece no fim de Ajustes.
