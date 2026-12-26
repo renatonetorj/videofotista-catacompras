@@ -69,6 +69,12 @@ nav button[aria-current="page"] { background:var(--amarelo); color:var(--escuro)
 .nome b { font-weight:400; }
 .nome small { display:block; font-size:13px; color:var(--suave); font-weight:400; }
 .redondo { flex:none; width:44px; height:44px; border-radius:50%; background:var(--card2); border:1px solid var(--linha); font-size:22px; line-height:1; padding:0; display:grid; place-items:center; }
+.busca { position:relative; flex:1; min-width:0; align-self:center; }
+.busca .campo { padding-right:48px; }
+.busca .campo::-webkit-search-cancel-button { display:none; }
+.busca button { position:absolute; right:0; top:0; bottom:0; width:48px; padding:0; background:none; border:0; display:grid; place-items:center; }
+.busca button span { width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.18); display:grid; place-items:center; font-size:13px; line-height:1; }
+.busca .campo:placeholder-shown + button { display:none; }
 .redondo svg { width:19px; height:19px; }
 .lapis { background:none; border:0; color:var(--suave); margin-right:4px; }
 .qtd { flex:none; display:flex; align-items:center; padding-right:6px; }
@@ -162,7 +168,7 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 
   <section class="tela" id="telaCasa">
     <div class="col barra">
-      <input class="campo" id="busca" type="search" autocomplete="off" enterkeyhint="search" aria-label="Buscar produto" placeholder="Buscar produto">
+      <div class="busca"><input class="campo" id="busca" type="search" autocomplete="off" enterkeyhint="search" aria-label="Buscar produto" placeholder="Buscar produto"><button data-a="limparBusca" aria-label="Cancelar a busca"><span aria-hidden="true">✕</span></button></div>
       <button class="btn sim" data-a="novo">+ Produto</button>
     </div>
     <div class="rolagem"><div class="col" id="listaCasa"></div></div>
@@ -193,7 +199,7 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 <script>
 "use strict";
 {
-const VERSAO = "1.2.1";
+const VERSAO = "1.2.2";
 const CHAVE = "vf_catacompras2";
 const CHAVE_V1 = "vf_catacompras";  // dados da 1.0.0: lidos uma vez e nunca apagados
 const SETORES = ["Hortifrúti", "Padaria", "Mercearia", "Carnes e frios", "Laticínios e ovos", "Bebidas", "Limpeza", "Higiene", "Outros"];
@@ -758,6 +764,7 @@ const acoes = {
   mais: b => mudar(() => marca(b.dataset.id, qtd(b.dataset.id) + 1, pego(b.dataset.id))),
   menos: b => mudar(() => marca(b.dataset.id, Math.max(1, qtd(b.dataset.id) - 1), pego(b.dataset.id))),
   novo: () => folhaProduto(null, ""),
+  limparBusca: () => { const c = $("busca"); c.value = ""; catalogo(); $("telaCasa").querySelector(".rolagem").scrollTop = 0; if (CELULAR) c.blur(); else c.focus(); },
   novoBusca: () => folhaProduto(null, maiuscula($("busca").value.trim())),
   editar: b => folhaProduto(produto(b.dataset.id)),
   setor: b => { form.setor = b.dataset.v; $("folha").querySelectorAll('[data-a="setor"]').forEach(x => x.setAttribute("aria-pressed", x === b)); },
