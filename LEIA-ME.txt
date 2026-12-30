@@ -1,5 +1,20 @@
-VIDEOFOTISTA CATACOMPRAS 1.3.0
+VIDEOFOTISTA CATACOMPRAS 1.4.0
 Lista de compras de supermercado e farmácia. Renato Neto, O Videofotista.
+
+NOVO NA 1.4.0
+- Botão "+ Setor": crie os seus setores (Papelaria, Pet shop...). Fica no
+  alto da lista "Em casa" e também dentro de "+ Produto".
+- O lápis ao lado do nome do setor muda o nome ou apaga. Só os setores
+  criados por você têm lápis.
+- Apagar um setor não apaga os produtos: eles passam para "Outros". Se o
+  setor for criado de novo com o mesmo nome, eles voltam para ele.
+- Os setores vão para os outros aparelhos e entram no backup.
+- Ao terminar a compra, cada setor criado conta como um lugar separado,
+  como a Farmácia: o que falta dos outros lugares continua marcado e não
+  aparece como "Não achou".
+- Atualize TODOS os aparelhos antes de criar setores. Num aparelho antigo
+  os produtos deles aparecem em "Outros".
+- Já inclui tudo da 1.3.0.
 
 NOVO NA 1.3.0
 - Setor Farmácia, com 13 produtos comuns. Os seus entram por "+ Produto".
