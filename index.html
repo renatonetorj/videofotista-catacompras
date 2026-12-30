@@ -199,10 +199,10 @@ footer .resumo { flex:1; min-width:0; font-size:16px; color:#fff; font-weight:70
 <script>
 "use strict";
 {
-const VERSAO = "1.2.2";
+const VERSAO = "1.3.0";
 const CHAVE = "vf_catacompras2";
 const CHAVE_V1 = "vf_catacompras";  // dados da 1.0.0: lidos uma vez e nunca apagados
-const SETORES = ["Hortifrúti", "Padaria", "Mercearia", "Carnes e frios", "Laticínios e ovos", "Bebidas", "Limpeza", "Higiene", "Outros"];
+const SETORES = ["Hortifrúti", "Padaria", "Mercearia", "Carnes e frios", "Laticínios e ovos", "Bebidas", "Limpeza", "Higiene", "Farmácia", "Outros"];
 const CATALOGO = {
   "Hortifrúti": "Abacate, Alface, Alho, Banana prata, Batata, Cebola, Cenoura, Laranja, Limão, Maçã, Mamão, Tomate",
   "Padaria": "Biscoito, Bolo, Chips de arroz, Pão de forma, Pão francês, Torrada",
@@ -211,7 +211,8 @@ const CATALOGO = {
   "Laticínios e ovos": "Iogurte, Leite, Manteiga, Ovos, Requeijão",
   "Bebidas": "Água com gás, Água sem gás, Chá de limão, Refrigerante, Suco de uva",
   "Limpeza": "Água sanitária, Amaciante, Desinfetante, Detergente, Esponja, Papel-toalha, Sabão em pó, Saco de lixo",
-  "Higiene": "Creme dental, Desodorante, Fio dental, Papel higiênico, Sabonete, Shampoo"
+  "Higiene": "Creme dental, Desodorante, Fio dental, Papel higiênico, Sabonete, Shampoo",
+  "Farmácia": "Álcool 70%, Algodão, Analgésico, Antialérgico, Antigripal, Curativo, Esparadrapo, Gaze, Protetor solar, Remédio de uso contínuo, Soro fisiológico, Termômetro, Vitamina C"
 };
 
 const $ = id => document.getElementById(id);
@@ -250,6 +251,12 @@ function catalogoInicial() {
   for (const setor in CATALOGO) CATALOGO[setor].split(", ").forEach(nome => { m[limpo(nome)] = { nome, setor, t: 0 }; });
   return m;
 }
+// O setor Farmácia chegou na 1.3.0: quem já usava o app recebe os produtos novos. Não mexe no que já existe, nem traz de volta o que foi apagado.
+function comFarmacia(d) {
+  const base = catalogoInicial();
+  for (const k in base) if (base[k].setor === "Farmácia" && !d.itens[k]) d.itens[k] = base[k];
+  return d;
+}
 const compraOk = c => ({ dia: c.dia, mercado: String(c.mercado || ""),
   itens: (Array.isArray(c.itens) ? c.itens : []).filter(i => i && i.nome).map(i => ({ nome: String(i.nome), setor: setorOk(i.setor), q: inteiro(i.q, 1) })),
   faltou: (Array.isArray(c.faltou) ? c.faltou : []).map(String) });
@@ -261,7 +268,7 @@ function deV1(x) {
     const k = limpo(p.nome), b = base[k]; nomes[p.id] = k;
     d.itens[k] = { nome: p.nome, setor: setorOk(p.setor), t: b && b.nome === p.nome && b.setor === p.setor ? 0 : 1 };
   }
-  for (const k in base) if (!d.itens[k]) d.itens[k] = { ...base[k], t: 1, x: 1 };  // ele tinha apagado
+  for (const k in base) if (!d.itens[k] && base[k].setor !== "Farmácia") d.itens[k] = { ...base[k], t: 1, x: 1 };  // ele tinha apagado
   const pegos = Array.isArray(x.pegos) ? x.pegos : [];
   for (const id in x.sel || {}) if (nomes[id]) { const i = pegos.indexOf(id); d.marcas[nomes[id]] = { q: inteiro(x.sel[id], 1), p: i >= 0 ? 1 : 0, t: agora - Math.max(0, i) }; }
   (Array.isArray(x.compras) ? x.compras : []).forEach((c, i) => { if (c && dia8(c.dia)) d.compras[String(c.id || "v1" + i)] = { ...compraOk(c), t: i + 1 }; });
@@ -280,12 +287,20 @@ function conferir(x) {
 }
 const TABELAS = ["itens", "marcas", "compras"];
 const emTexto = r => JSON.stringify(Object.keys(r).sort().map(k => [k, r[k]]));  // igual para registros iguais, seja qual for a ordem dos campos
+// Versões até a 1.2.2 não conhecem o setor Farmácia e leem "Outros", com a mesma hora. No empate, vale o registro que tem a Farmácia:
+// sem isso, um aparelho recém-atualizado passaria os produtos da farmácia para "Outros" em todos os outros.
+const temFarmacia = s => /"setor"[,:]"Farmácia"/.test(s);
+function ganha(a, b) {
+  if (a.t !== b.t) return a.t > b.t;
+  const x = emTexto(a), y = emTexto(b), fx = temFarmacia(x), fy = temFarmacia(y);
+  return fx !== fy ? fx : x > y;
+}
 // Junta dois conjuntos de dados. O resultado é o mesmo em qualquer ordem, então os aparelhos sempre chegam à mesma lista.
 function juntar(a, b) {
   const d = vazio();
   for (const n of TABELAS) for (const lado of [a, b]) for (const k in lado[n]) {
     const novo = lado[n][k], tem = d[n][k];
-    if (!tem || novo.t > tem.t || (novo.t === tem.t && emTexto(novo) > emTexto(tem))) d[n][k] = novo;
+    if (!tem || ganha(novo, tem)) d[n][k] = novo;
   }
   // apagado num aparelho, mas marcado depois no outro: volta ao catálogo, para não sumir da lista
   for (const k in d.marcas) { const m = d.marcas[k], i = d.itens[k]; if (m.q && i && i.x && m.t > i.t) d.itens[k] = { nome: i.nome, setor: i.setor, t: m.t }; }
@@ -300,7 +315,7 @@ function ler() {
   for (const chave of [CHAVE, CHAVE_V1]) {
     const bruto = lsLer(chave); if (!bruto) continue;
     let d = null; try { d = conferir(JSON.parse(bruto)); } catch (e) {}
-    if (d) return d;
+    if (d) return comFarmacia(d);
     lsPor(chave + "_recuperar", bruto);  // nunca descarta o que não conseguiu ler
   }
   const d = vazio(); d.itens = catalogoInicial(); return d;
@@ -460,8 +475,10 @@ function salvarCompra() {
   fechar(); saindo.clear();
   const f = faltam(), p = marcados().filter(x => pego(x.id)), id = novoId();
   if (!p.length) { avisar("Nada foi pego nesta lista."); desenhar(); return; }
+  // farmácia e mercado são lugares diferentes: o que é de um não entra como "Não achou" na compra do outro
+  const deFarmacia = x => x.setor === "Farmácia", procurou = f.filter(x => p.some(y => deFarmacia(y) === deFarmacia(x)));
   mudar(() => {
-    por("compras", id, { dia, mercado, faltou: f.map(x => x.nome), itens: p.map(x => ({ nome: x.nome, setor: x.setor, q: qtd(x.id) })) });
+    por("compras", id, { dia, mercado, faltou: procurou.map(x => x.nome), itens: p.map(x => ({ nome: x.nome, setor: x.setor, q: qtd(x.id) })) });
     p.forEach(x => marca(x.id, 0));
     aberta = id; tela = "historico";
   }, "Compra guardada");
@@ -708,7 +725,7 @@ function casaEnviar() {
     const la = casa.remoto[n]; if (!la || casa.meta[n].fromCache) continue;
     const r = {};
     for (const k in dados[n]) { const meu = dados[n][k], dela = la[k];
-      if (!dela || meu.t > dela.t || (meu.t === dela.t && emTexto(meu) > emTexto(dela))) r[k] = JSON.stringify(meu); }
+      if (!dela || ganha(meu, dela)) r[k] = JSON.stringify(meu); }
     if (!Object.keys(r).length) continue;
     const vez = casa.vez;
     for (const k in r) la[k] = dados[n][k];

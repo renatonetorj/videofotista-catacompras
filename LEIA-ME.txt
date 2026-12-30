@@ -1,5 +1,16 @@
-VIDEOFOTISTA CATACOMPRAS 1.2.1
-Lista de compras de supermercado. Renato Neto, O Videofotista.
+VIDEOFOTISTA CATACOMPRAS 1.3.0
+Lista de compras de supermercado e farmácia. Renato Neto, O Videofotista.
+
+NOVO NA 1.3.0
+- Setor Farmácia, com 13 produtos comuns. Os seus entram por "+ Produto".
+- Ao terminar a compra na farmácia, o que falta do mercado continua marcado
+  e não aparece como "Não achou" (e o contrário também).
+- Atualize TODOS os aparelhos antes de cadastrar os produtos da farmácia.
+  Num aparelho antigo eles aparecem em "Outros".
+- Catálogo, lista e histórico continuam.
+
+NOVO NA 1.2.2
+- "x" no campo de buscar: limpa a procura e volta a lista completa.
 
 NOVO NA 1.2.1
 - Corrige o atraso na lista da casa: em algumas conexões, o que um marcava
